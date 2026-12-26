@@ -18,7 +18,7 @@ class Centre:
             groups = 'base.group_user,gt_coaching_centre.' + ('faculty' if r == 'other' else r)
             if r == 'finance':
                 groups += ',account.group_account_invoice'
-            self.users[r] = new_test_user(self.env, login='centre_' + r, name='Centre ' + r.title(),
+            self.users[r] = new_test_user(self.env, context=dict(no_reset_password=True), login='centre_' + r, name='Centre ' + r.title(),
                 groups=groups, company_id=self.env.company.id, company_ids=[(6, 0, [self.env.company.id])])
         self.course = self.model('course').create(dict(name='Mathematics', code='MAT'))
         self.course.action_start()
@@ -68,4 +68,5 @@ class Centre:
                 test.action_publish()
                 return test
             return s
+
 

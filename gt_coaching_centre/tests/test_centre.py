@@ -6,11 +6,6 @@ from .common import Centre, clock
 
 
 class TestCentre(Centre, TransactionCase):
-    @classmethod
-    def setUpClass(cls):
-        super().setUpClass()
-        cls.setup_centre(cls.__new__(cls)) if False else None
-
     def setUp(self):
         super().setUp()
         frozen = clock(0)
@@ -82,4 +77,5 @@ class TestCentre(Centre, TransactionCase):
             row.write({'score': 0})
         row.with_user(self.users['manager']).action_correct('scored', 'Recheck', 0)
         self.assertEqual(self.model('correction').search_count([]), 1)
+
 
