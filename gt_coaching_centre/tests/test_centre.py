@@ -483,3 +483,81 @@ class TestCentre(Centre, TransactionCase):
             bill.write({'price':11000})
 
 
+
+    def test_bounded_review(self):
+        from .finance import chart, prepare
+        chart(self.env)
+        first=prepare(self)
+        term=first.term_id
+        service=first.product_id
+        queue=self.model('billing','finance')
+        invoices=[]
+        self.guest=self.session(self.b,1)
+        attempts=[]
+        self.a.capacity=110
+        for i in range(100):
+            self.student=self.env['res.partner'].create(dict(name='Queue fixture %d'%i))
+            attempts.append(self.book(self.inquiry()))
+        with clock(2):
+            self.guest.action_complete()
+            for demo in attempts:
+                demo.action_attended()
+                invoices.append(dict(enrollment_id=demo.action_enroll(self.a.id)['res_id'],
+                    product_id=service.id,payer_id=first.payer_id.id,price=12000,
+                    invoice_date='2027-01-05',term_id=term.id))
+            cases=queue.create(invoices)
+            config=self.env['ir.config_parameter'].sudo()
+            key='gt_coaching_centre.review_cursor'
+            config.set_int(key,0)
+            queue._cron_review()
+            self.assertEqual(config.get_int(key),cases[-2].id)
+            queue._cron_review()
+            self.assertEqual(config.get_int(key),0)
+            self.assertFalse(cases.sudo().task_id)
+            self.assertEqual(self.model('work','finance').search([]).unbilled,101)
+
+    def test_time_window_and_atomic_admission(self):
+        with mute_logger('odoo.sql_db'), self.assertRaises(IntegrityError), self.cr.savepoint():
+            self.model('batch').create(dict(name='Bad dates',code='BAD',course_id=self.course.id,
+                faculty_id=self.users['faculty'].id,start_date='2027-02-11',end_date='2027-02-10'))
+        with self.assertRaises(UserError), self.cr.savepoint():
+            self.session(self.a,24*365*6)
+        self.guest=self.session(self.b,1)
+        self.student=self.env['res.partner'].create(dict(name='Test student'))
+        demo=self.book(self.inquiry())
+        with clock(2):
+            self.guest.action_complete()
+            demo.action_attended()
+            with patch.object(type(self.e),'_open',side_effect=UserError('Rollback')), self.assertRaises(UserError), self.cr.savepoint():
+                demo.action_enroll(self.a.id)
+            self.assertFalse(self.model('enrollment').search([('demo_id','=',demo.id)]))
+            self.assertEqual(demo.inquiry_id.state,'attended')
+            demo.action_enroll(self.a.id)
+            with self.assertRaises(UserError), self.cr.savepoint():
+                self.a.write({'capacity':1})
+            self.assertEqual(self.a.occupied,2)
+
+    def test_finance_rollback_and_permissions(self):
+        from .finance import chart, prepare
+        chart(self.env)
+        bill=prepare(self)
+        moves=bill.env['account.move']
+        count=moves.search_count([])
+        with patch.object(type(bill),'_verify',side_effect=UserError('Test rollback')), self.assertRaises(UserError):
+            bill.action_prepare_invoice()
+        self.assertFalse(bill.move_id)
+        self.assertEqual(moves.search_count([]),count)
+        bill.action_prepare_invoice()
+        self.assertEqual(moves.search_count([]),count+1)
+        with self.assertRaises(AccessError):
+            bill.with_user(self.users['manager']).with_context(allow_invoice=True).action_refresh()
+        with self.assertRaises(AccessError):
+            self.model('billing','finance').create({'move_id':bill.move_id.id})
+        with self.assertRaises(AccessError):
+            bill.with_user(self.users['faculty']).read(['received'])
+        with self.assertRaises(AccessError):
+            self.model('billing','counselor')._read_group([],[],['__count'])
+        for role in ('manager','faculty','counselor'):
+            with self.assertRaises(AccessError):
+                self.model('work',role).search([]).with_context(queue='overdue').action_open()
+
