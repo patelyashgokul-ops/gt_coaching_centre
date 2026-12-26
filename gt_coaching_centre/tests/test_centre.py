@@ -176,3 +176,103 @@ class TestCentre(Centre, TransactionCase):
         bill.invalidate_recordset()
         self.assertEqual(bill.received,4000)
         self.assertEqual(bill.outstanding,8000)
+    def test_draft_tax_and_credit(self):
+        from .finance import chart, prepare
+        chart(self.env)
+        bill = prepare(self)
+        tax = self.env['account.tax'].create(dict(name='Service test', amount=7.25,
+            type_tax_use='sale', amount_type='percent', price_include_override='tax_excluded'))
+        bill.product_id.sudo().taxes_id = tax
+        bill.price = 12000.11
+        bill.action_prepare_invoice()
+        move = bill.move_id
+        self.assertEqual(move.amount_total, 12870.12)
+        bill.price = 12000
+        with self.assertRaises(UserError), self.cr.savepoint():
+            move.action_post()
+        bill.action_refresh()
+        self.assertEqual(move.amount_total,12870)
+        move.action_post()
+        with self.assertRaises(UserError), self.cr.savepoint():
+            move.write({'partner_id':self.env.company.partner_id.id})
+        refund = move._reverse_moves(cancel=True)
+        self.assertFalse(refund._coaching_bills())
+        bill.invalidate_recordset()
+        self.assertEqual(bill.received,0)
+        self.assertEqual(bill.other,12870)
+        self.assertEqual(bill.outstanding,0)
+        self.assertEqual(bill.move_id,move)
+        self.assertTrue(bill.review)
+
+    def test_cancel_and_attachment(self):
+        from .finance import chart, prepare
+        chart(self.env)
+        bill = prepare(self)
+        bill.action_prepare_invoice()
+        move = bill.move_id
+        copy = move.copy()
+        self.assertFalse(copy._coaching_bills())
+        copy.unlink()
+        move.button_cancel()
+        self.assertEqual(bill.status,'cancel')
+        self.assertTrue(bill.review)
+        self.assertEqual(bill.action_prepare_invoice()['res_id'],move.id)
+        att = bill.env['ir.attachment'].create(dict(name='Review',res_model=bill._name,res_id=bill.id,raw=b'fixture'))
+        with self.assertRaises(AccessError):
+            att.with_user(self.users['manager']).read(['raw'])
+        with self.assertRaises(AccessError):
+            bill.with_user(self.users['faculty']).export_data(['price'])
+
+    def test_overpayment(self):
+        from .finance import chart, prepare
+        method = chart(self.env)
+        bill = prepare(self)
+        bill.action_prepare_invoice()
+        move = bill.move_id
+        move.action_post()
+        payment = bill.env['account.payment'].create(dict(partner_id=bill.payer_id.id,
+            payment_type='inbound',partner_type='customer',amount=13000,date='2027-02-01',
+            journal_id=method.journal_id.id,payment_method_line_id=method.id))
+        payment.action_post()
+        self.assertEqual(bill.received,0)
+        lines = (move | payment.move_id).line_ids.filtered(lambda l:l.account_type=='asset_receivable')
+        lines.reconcile()
+        bill.invalidate_recordset()
+        self.assertEqual(bill.received,12000)
+        self.assertEqual(bill.outstanding,0)
+        lines.remove_move_reconcile()
+        payment.action_cancel()
+        bill.invalidate_recordset()
+        self.assertEqual(bill.outstanding,12000)
+        self.assertEqual(bill.received,0)
+
+    def test_guests_and_full_target(self):
+        self.guest = self.session(self.b,1)
+        inquiry = self.inquiry()
+        d = self.book(inquiry)
+        d.action_cancel()
+        d = self.book(inquiry)
+        with clock(2):
+            self.guest.action_complete()
+            d.action_attended()
+            with self.assertRaises(UserError):
+                d.action_enroll(self.b.id)
+        r = self.model('transfer').browse(self.e.action_request_transfer(self.b.id,'Timing')['res_id'])
+        with self.assertRaises(UserError):
+            self.e.action_complete()
+        with self.assertRaises(UserError):
+            self.e.action_request_transfer(self.b.id,'Again')
+        with self.assertRaises(UserError):
+            r.action_reject(' ')
+        with self.assertRaises(AccessError):
+            r.write({'state':'approved'})
+        with self.assertRaises(AccessError):
+            self.e.period_ids.write({'end':'2027-02-10 10:00:00'})
+        self.b.action_close()
+        with self.assertRaises(UserError):
+            r.action_approve()
+        r.action_reject('Closed')
+        self.e.action_complete()
+        self.assertFalse(self.a.occupied)
+        self.assertFalse(self.e.batch_id)
+
