@@ -300,6 +300,7 @@ class Enrollment(models.Model):
                         self.env['gt.coaching.test'].sudo().search_count([('session_id', '=', s.id)])
                         for s in sessions), 'Wait until the affected class ends before retrying.')
         p.sudo()._update_fields({'end': now})
+        p.flush_recordset(['end'])
         p.batch_id.invalidate_recordset(['available', 'occupied'])
 
     def action_complete(self):
@@ -309,4 +310,5 @@ class Enrollment(models.Model):
             ('enrollment_id', '=', self.id), ('state', '=', 'pending')]), 'Resolve the pending transfer first.')
         self._cut(D.now())
         self.sudo()._update_fields({'state': 'completed'})
+
 
