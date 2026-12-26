@@ -190,7 +190,7 @@
                         <field name="company_id" readonly="id"/>
                         <field name="name" readonly="state in ('lost','enrolled')"/>
                         <field name="contact" readonly="state in ('lost','enrolled')"/>
-                        <field name="duplicate" readonly="state in ('lost','enrolled')"/>
+                        <field name="duplicate" readonly="1"/>
                         <field name="source" readonly="state in ('lost','enrolled')"/>
                         <field name="course_id" readonly="state in ('lost','enrolled')"/>
                         <field name="student_id" readonly="state in ('lost','enrolled')"/>
@@ -311,10 +311,10 @@
                         <field name="company_id" readonly="id"/>
                         <field name="name" readonly="state != 'planned'"/>
                         <field name="batch_id" readonly="state != 'planned'"/>
-                        <field name="faculty_id" readonly="state != 'planned'"/>
+                        <field name="faculty_id" readonly="1"/>
                         <field name="starts_at" readonly="state != 'planned'"/>
                         <field name="ends_at" readonly="state != 'planned'"/>
-                        <field name="missing" readonly="state != 'planned'"/>
+                        <field name="missing" readonly="1"/>
                     </group>
                     <field name="attendance_ids" readonly="1"/>
                 </sheet>
