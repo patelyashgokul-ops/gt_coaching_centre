@@ -78,6 +78,8 @@ class Record(models.AbstractModel):
     @api.model_create_multi
     def create(self, vals_list):
         self._guard()
+        require(len({v.get('company_id', self.env.company.id) for v in vals_list}) <= 1,
+                'Create records for one company at a time.')
         for vals in vals_list:
             require(vals.get('company_id', self.env.company.id) in self.env.companies.ids, 'Enable the company first.')
             if not self._inputs or set(vals) - set(self._inputs.split() + ['company_id']):

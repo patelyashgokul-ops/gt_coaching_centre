@@ -1,5 +1,5 @@
 <odoo>
-    <menuitem id="menu_root" name="Coaching Centre" sequence="10"/>
+    <menuitem id="menu_root" name="Coaching Centre" web_icon="gt_coaching_centre,static/description/icon.png" sequence="10"/>
     <menuitem id="menu_work" name="My Work" sequence="1" parent="menu_root"/>
     <menuitem id="menu_admissions" name="Admissions" sequence="2" parent="menu_root" groups="gt_coaching_centre.manager,gt_coaching_centre.counselor"/>
     <menuitem id="menu_classes" name="Academics" sequence="3" parent="menu_root" groups="gt_coaching_centre.manager,gt_coaching_centre.faculty"/>

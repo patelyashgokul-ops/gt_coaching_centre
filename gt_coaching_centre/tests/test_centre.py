@@ -369,3 +369,116 @@ class TestCentre(Centre, TransactionCase):
         with self.assertRaises(UserError),self.cr.savepoint():
             self.a.action_close()
 
+
+    def test_no_show_and_stale(self):
+        self.guest = self.session(self.b, 1)
+        inquiry = self.inquiry()
+        booking = self.book(inquiry)
+        with clock(2):
+            self.guest.action_complete()
+            booking.action_no_show()
+            self.guest = self.session(self.b, 3)
+            second = self.book(inquiry)
+            self.assertEqual(booking.state, 'no_show')
+            self.assertEqual(second.state, 'booked')
+            self.assertEqual(len(inquiry.demo_ids), 2)
+            self.assertFalse(self.b.occupied)
+            self.assertFalse(self.env['gt.coaching.billing'].search([]))
+        request = self.model('transfer').browse(self.e.action_request_transfer(self.b.id,'Change')['res_id'])
+        # Simulate a stale source inside a rolled-back test transaction only.
+        with self.assertRaisesRegex(UserError, 'source has changed'), self.cr.savepoint():
+            self.e._cut(self.e.admitted.replace(minute=5))
+            self.e._open(self.a,self.e.admitted.replace(minute=5))
+            request.action_approve()
+        self.assertEqual(self.e._period(),request.source_id)
+        self.assertEqual(request.state,'pending')
+        with self.assertRaises(AccessError):
+            request.write({'price':100})
+        with self.assertRaises(UserError):
+            request.unlink()
+
+    def test_public_portal_and_finance(self):
+        from odoo.tests.common import new_test_user
+        portal = new_test_user(self.env,login='centre_external',groups='base.group_portal',
+                               context={'no_reset_password':True})
+        restricted = new_test_user(self.env,login='centre_unlicensed',groups='base.group_user,gt_coaching_centre.finance',
+                                   context={'no_reset_password':True})
+        for u in (portal, self.env.ref('base.public_user')):
+            for m in ('inquiry','batch','session','attendance','result','enrollment','billing','transfer','work'):
+                with self.assertRaises(AccessError):
+                    self.env['gt.coaching.'+m].with_user(u).search([])
+            with self.assertRaises(AccessError):
+                self.e.with_user(u).action_progress()
+        self.assertFalse(self.e.with_user(restricted).has_access('read'))
+        with self.assertRaises(AccessError):
+            self.e.with_user(restricted).action_billing()
+        with self.assertRaises(AccessError):
+            self.model('inquiry','other').with_context(allowed_company_ids=[self.env.company.id],sudo=True).search([])
+        with self.assertRaises(AccessError):
+            self.model('enrollment','counselor').browse(self.e.id).read(['billing_ids'])
+
+    def test_shared_payer_isolation(self):
+        from .finance import chart, prepare
+        chart(self.env)
+        a = self.env.company
+        c = self.env['res.company'].create(dict(name='US Campus', currency_id=self.env.ref('base.USD').id))
+        c.partner_id.tz='America/Chicago'
+        self.assertNotEqual(c.currency_id,a.currency_id)
+        for user in self.users.values():
+            user.sudo().company_ids=[(4,c.id)]
+        original=self.e
+        payer=self.student
+        bill=prepare(self)
+        bill.action_prepare_invoice()
+        self.env=self.env(context=dict(self.env.context,allowed_company_ids=[c.id,a.id]))
+        self.course=self.model('course').create(dict(name='Local mathematics',code='MAT'))
+        self.course.action_start()
+        b=self.batch('A',5)
+        self.student=self.env['res.partner'].create({'name':'Sibling'})
+        with clock(-5):
+            self.guest=self.session(b,-4)
+            demo=self.book(self.inquiry())
+        with clock(-2):
+            self.guest.action_complete()
+            demo.action_attended()
+            self.e=self.model('enrollment').browse(demo.action_enroll(b.id)['res_id'])
+        self.assertEqual(self.e.company_id,c)
+        self.student=payer
+        other=prepare(self)
+        self.assertEqual(other.payer_id,bill.payer_id)
+        self.assertNotEqual(other.currency_id,bill.currency_id)
+        self.assertEqual(len(self.model('work','finance').search([])),2)
+        self.assertEqual(self.model('work','finance').with_context(allowed_company_ids=[a.id]).search([]).unbilled,0)
+        self.assertEqual(self.model('work','finance').with_context(allowed_company_ids=[c.id]).search([]).unbilled,1)
+        with self.assertRaises(UserError):
+            original.with_context(allowed_company_ids=[a.id,c.id]).action_request_transfer(b.id,'Invalid')
+        for allowed in ([a.id],[c.id]):
+            model=self.env['report.gt_coaching_centre.progress'].with_user(self.users['manager']).with_context(allowed_company_ids=allowed)
+            with self.assertRaises(AccessError):
+                model._get_report_values([original.id,self.e.id])
+            self.assertEqual(self.model('billing','finance').with_context(allowed_company_ids=allowed).search_count([]),1)
+        with self.assertRaises(UserError):
+            self.model('course').create([dict(company_id=x.id,name='Multi',code='MIX') for x in (a,c)])
+        self.assertFalse(self.model('course').search([('code','=','MIX')]))
+
+    def test_owner_recovery(self):
+        from .finance import chart, prepare, pay
+        from odoo.tests.common import new_test_user
+        method=chart(self.env)
+        bill=prepare(self)
+        bill.action_prepare_invoice()
+        pay(bill,method)
+        bill.action_review()
+        new=new_test_user(self.env,login='centre_newowner',groups='base.group_user,gt_coaching_centre.finance,account.group_account_invoice',
+                          context={'no_reset_password':True})
+        self.users['finance'].sudo().active=False
+        with self.assertLogs('odoo.addons.gt_coaching_centre.models.billing',level='WARNING'):
+            self.env['gt.coaching.billing']._cron_review()
+        bill=bill.with_user(new)
+        bill.write({'owner_id':new.id})
+        self.env['gt.coaching.billing']._cron_review()
+        self.assertEqual(bill.sudo().task_id.user_id,new)
+        self.assertEqual(bill.move_id.amount_residual,7000)
+        with self.assertRaises(UserError):
+            bill.write({'price':11000})
+

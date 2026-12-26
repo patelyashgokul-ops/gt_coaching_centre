@@ -1,9 +1,13 @@
 # Copyright 2026 Golok Technology. See LICENSE.
+import logging
 from math import isfinite
 
 from odoo import api, fields, models, Command
-from odoo.exceptions import AccessError
+from odoo.exceptions import AccessError, UserError
 from .centre import C, M, F, form, link, require, staff, today, lock
+
+
+_logger = logging.getLogger(__name__)
 
 
 def finance(env):
@@ -70,6 +74,16 @@ class Billing(models.Model):
 
     def write(self, vals):
         self._guard()
+        if set(vals) == {'owner_id'}:
+            finance(self.env)
+            require(len(self.company_id) <= 1, 'Reassign one company at a time.')
+            owner = self.env['res.users'].browse(vals['owner_id'])
+            for row in self:
+                staff(owner, row.company_id, 'finance')
+                require(owner.sudo().has_group('account.group_account_invoice'), 'Select an invoicing owner.')
+            self._update_fields(vals)
+            self.action_review()
+            return True
         require(all(not r.move_id or r.move_id.state == 'draft' and not r.move_id.posted_before for r in self),
                 'Review posted or cancelled invoices in Accounting.')
         return super().write(vals)
@@ -184,7 +198,12 @@ class Billing(models.Model):
         key = 'gt_coaching_centre.review_cursor'
         rows = self.sudo().search([('id', '>', param.get_int(key, 0))], order='id', limit=100)
         for r in rows:
-            r.with_user(r.owner_id).with_context(allowed_company_ids=[r.company_id.id]).action_review()
+            try:
+                with self.env.cr.savepoint():
+                    r.with_user(r.owner_id).with_context(allowed_company_ids=[r.company_id.id]).action_review()
+            except UserError:
+                # Keep the queue moving. The next sweep retries every skipped case.
+                _logger.warning('Coaching reminder skipped for billing ID %s. Check owner and invoice access.', r.id)
         param.set_int(key, rows[-1].id if len(rows) == 100 else 0)
 
 
@@ -221,4 +240,3 @@ class Move(models.Model):
                     require(not protected.intersection(vals) and vals.get('state') != 'draft' and vals.get('posted_before', True),
                             'Keep the original invoice. Use a native credit note for corrections.')
         return super().write(vals)
-

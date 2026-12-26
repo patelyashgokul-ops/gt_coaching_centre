@@ -1,6 +1,6 @@
 {
     'name': 'Coaching Centre',
-    'version': '20.0.1.0.1',
+    'version': '20.0.1.1.0',
     'summary': 'Manage inquiries, guest classes, admissions, transfers, attendance, marks and installment billing',
     'category': 'Education',
     'author': 'Golok Technology',
@@ -10,6 +10,7 @@
     'currency': 'USD',
     'depends': ['base', 'mail', 'product', 'account'],
     'data': ['security/groups.xml', 'security/ir.access.csv', 'views/centre.xml'],
+    'images': ['static/description/banner.png'],
     'application': True,
     'uninstall_hook': 'uninstall_hook',
 }
