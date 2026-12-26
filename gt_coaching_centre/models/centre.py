@@ -161,6 +161,7 @@ class Course(models.Model):
     _name = 'gt.coaching.course'
     _inherit = 'gt.coaching.configuration'
     _description = 'Course'
+    batch_ids = fields.One2many('gt.coaching.batch', 'course_id')
 
     def _can_close(self):
         require(not self.env['gt.coaching.batch'].search_count([
@@ -221,4 +222,5 @@ class Batch(models.Model):
                 'Select a running batch in the same course and company within its dates.')
         if seat:
             require(self._count() < self.capacity, 'Batch full. Select another batch.')
+
 

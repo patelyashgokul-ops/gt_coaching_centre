@@ -9,6 +9,7 @@
     'price': 149.0,
     'currency': 'USD',
     'depends': ['base', 'mail', 'product', 'account'],
-    'data': ['security/groups.xml', 'security/ir.model.access.csv', 'views/centre.xml'],
+    'data': ['security/groups.xml', 'security/ir.access.csv', 'views/centre.xml'],
     'application': True,
 }
+
