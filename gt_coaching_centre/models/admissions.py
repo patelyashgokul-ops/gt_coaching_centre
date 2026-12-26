@@ -193,6 +193,7 @@ class Demo(models.Model):
         require(self.state == 'booked' and (state == 'cancelled' or self.session_id.state == 'completed'),
                 'Choose a pending demo. Attendance requires a completed class.')
         self._update_fields({'state': state})
+        self.flush_recordset(['state'])
         self.inquiry_id._update_fields({'state': 'attended' if state == 'attended' else 'new'})
 
     def action_cancel(self):
@@ -315,3 +316,4 @@ class Enrollment(models.Model):
             ('enrollment_id', '=', self.id), ('state', '=', 'pending')]), 'Resolve the pending transfer first.')
         self._cut(D.now())
         self.sudo()._update_fields({'state': 'completed'})
+

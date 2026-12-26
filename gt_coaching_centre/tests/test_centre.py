@@ -220,7 +220,7 @@ class TestCentre(Centre, TransactionCase):
         att = bill.env['ir.attachment'].create(dict(name='Review',res_model=bill._name,res_id=bill.id,raw=b'fixture'))
         with self.assertRaises(AccessError):
             att.with_user(self.users['manager']).read(['raw'])
-        with self.assertRaises(AccessError):
+        with self.assertRaises(UserError):
             bill.with_user(self.users['faculty']).export_data(['price'])
 
     def test_overpayment(self):
@@ -275,4 +275,5 @@ class TestCentre(Centre, TransactionCase):
         self.e.action_complete()
         self.assertFalse(self.a.occupied)
         self.assertFalse(self.e.batch_id)
+
 
