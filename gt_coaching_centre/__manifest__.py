@@ -1,6 +1,6 @@
 {
     'name': 'Coaching Centre',
-    'version': '20.0.0.9.0',
+    'version': '20.0.1.0.0',
     'summary': 'Manage inquiries, guest classes, admissions, transfers, attendance, marks and installment billing',
     'category': 'Education',
     'author': 'Golok Technology',

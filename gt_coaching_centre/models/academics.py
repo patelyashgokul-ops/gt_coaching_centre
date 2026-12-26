@@ -156,7 +156,7 @@ class Progress(models.Model):
             def summary(a, m):
                 scored = m.filtered(lambda x: x.state == 'scored')
                 return ('Attendance ' + percent(len(a.filtered(lambda x: x.state == 'present')), len(a))
-                        + '    Marks ' + percent(sum(scored.mapped('score')), sum(scored.test_id.maximum for scored in scored)))
+                        + '    Marks ' + percent(sum(scored.mapped('score')), sum(scored.mapped('test_id.maximum'))))
             lines = [summary(att, results)]
             for b in r.period_ids.batch_id:
                 a = att.filtered(lambda x: x.session_id.batch_id == b)

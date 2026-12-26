@@ -209,11 +209,11 @@ class Move(models.Model):
     def write(self, vals):
         protected = {'partner_id', 'company_id', 'currency_id', 'move_type', 'invoice_payment_term_id',
                      'invoice_date', 'invoice_line_ids'}
-        if protected.intersection(vals) or 'state' in vals:
+        if protected.intersection(vals) or 'state' in vals or 'posted_before' in vals:
             for bill in self._coaching_bills():
                 finance(self.env)
                 if bill.move_id.posted_before:
-                    require(not protected.intersection(vals) and vals.get('state') != 'draft',
+                    require(not protected.intersection(vals) and vals.get('state') != 'draft' and vals.get('posted_before', True),
                             'Keep the original invoice. Use a native credit note for corrections.')
         return super().write(vals)
 

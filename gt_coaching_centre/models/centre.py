@@ -71,7 +71,7 @@ class Record(models.AbstractModel):
             require(row.company_id in self.env.companies, 'Select the correct company.')
 
     def _clean(self):
-        return self.with_context({}, allowed_company_ids=self.env.companies.ids, lang=self.env.lang)
+        return self.with_context({}, allowed_company_ids=self.env.companies.ids, lang=self.env.lang, tracking_disable=True, mail_create_nosubscribe=True)
 
     @api.model_create_multi
     def create(self, vals_list):
@@ -99,6 +99,9 @@ class Record(models.AbstractModel):
     def _update_fields(self, vals):
         super(Record, self._clean()).write(vals)
         self._check_company()
+
+    def copy(self, default=None):
+        raise UserError('Create a new record through the coaching workflow.')
 
     def _validate(self):
         pass

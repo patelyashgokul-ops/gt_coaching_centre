@@ -1,1 +1,1 @@
-from . import centre, admissions, academics, billing, transfer
+from . import centre, admissions, academics, billing, transfer, work

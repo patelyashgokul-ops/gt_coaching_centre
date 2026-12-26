@@ -206,6 +206,7 @@ class Demo(models.Model):
     def action_enroll(self, batch_id):
         self.ensure_one()
         self._guard()
+        require(batch_id, 'Choose a batch.')
         batch = self.env['gt.coaching.batch'].browse(int(batch_id))
         batch.check_access('read')
         i = self.inquiry_id
@@ -222,7 +223,7 @@ class Demo(models.Model):
         seq = self.env['ir.sequence'].sudo().search([('code', '=', 'gt.coaching'), ('company_id', '=', i.company_id.id)], limit=1)
         if not seq:
             seq = seq.create(dict(name='Admissions', company_id=i.company_id.id, code='gt.coaching', padding=6))
-        row = enroll.sudo()._insert(dict(name=seq.next_by_id(), company_id=i.company_id.id,
+        row = enroll._clean().sudo()._insert(dict(name=seq.next_by_id(), company_id=i.company_id.id,
             student_id=i.student_id.id, inquiry_id=i.id, course_id=i.course_id.id, demo_id=self.id, admitted=now))
         row._open(batch, now)
         i._update_fields({'state': 'enrolled'})

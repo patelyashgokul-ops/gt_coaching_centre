@@ -45,3 +45,8 @@ wizard_company,wizard company,gt.coaching.wizard,,crud,"[('company_id','in',comp
 wizard_manager,wizard manager,gt.coaching.wizard,manager,crud,""
 wizard_counselor,wizard counselor,gt.coaching.wizard,counselor,crud,""
 
+work_company,work company,gt.coaching.work,,crud,"[('company_id','in',company_ids)]"
+work_counselor,work counselor,gt.coaching.work,counselor,r,
+work_faculty,work faculty,gt.coaching.work,faculty,r,
+work_manager,work manager,gt.coaching.work,manager,r,
+work_finance,work finance,gt.coaching.work,finance,r,
