@@ -436,7 +436,7 @@ class TestCentre(Centre, TransactionCase):
         b=self.batch('A',5)
         self.student=self.env['res.partner'].create({'name':'Sibling'})
         with clock(-5):
-            self.guest=self.session(b,-4)
+            self.guest=self.session(b,-3)
             demo=self.book(self.inquiry())
         with clock(-2):
             self.guest.action_complete()
@@ -481,4 +481,5 @@ class TestCentre(Centre, TransactionCase):
         self.assertEqual(bill.move_id.amount_residual,7000)
         with self.assertRaises(UserError):
             bill.write({'price':11000})
+
 

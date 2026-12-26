@@ -3,7 +3,7 @@ course_company,course company,gt.coaching.course,,crud,"[('company_id','in',comp
 course_manager,course manager,gt.coaching.course,manager,cru,""
 course_counselor,course counselor,gt.coaching.course,counselor,r,""
 course_faculty,course faculty,gt.coaching.course,faculty,r,"[('batch_ids.faculty_id','=',user.id)]"
-course_finance,course finance,gt.coaching.course,finance,r,"[] if user.has_group('account.group_account_invoice') else [(1,'=',0)]"
+course_finance,course finance,gt.coaching.course,finance,r,"[] if user.has_group('account.group_account_invoice') else [('id','=',0)]"
 batch_company,batch company,gt.coaching.batch,,crud,"[('company_id','in',company_ids)]"
 batch_manager,batch manager,gt.coaching.batch,manager,cru,""
 batch_counselor,batch counselor,gt.coaching.batch,counselor,r,""
@@ -21,7 +21,7 @@ demo_counselor,demo counselor,gt.coaching.demo,counselor,cru,""
 enrollment_company,enrollment company,gt.coaching.enrollment,,crud,"[('company_id','in',company_ids)]"
 enrollment_manager,enrollment manager,gt.coaching.enrollment,manager,r,""
 enrollment_counselor,enrollment counselor,gt.coaching.enrollment,counselor,r,""
-enrollment_finance,enrollment finance,gt.coaching.enrollment,finance,r,"[] if user.has_group('account.group_account_invoice') else [(1,'=',0)]"
+enrollment_finance,enrollment finance,gt.coaching.enrollment,finance,r,"[] if user.has_group('account.group_account_invoice') else [('id','=',0)]"
 membership_company,membership company,gt.coaching.membership,,crud,"[('company_id','in',company_ids)]"
 membership_manager,membership manager,gt.coaching.membership,manager,r,""
 membership_counselor,membership counselor,gt.coaching.membership,counselor,r,""
@@ -37,7 +37,7 @@ result_faculty,result faculty,gt.coaching.result,faculty,ru,"[('session_id.facul
 correction_company,correction company,gt.coaching.correction,,crud,"[('company_id','in',company_ids)]"
 correction_manager,correction manager,gt.coaching.correction,manager,r,""
 billing_company,billing company,gt.coaching.billing,,crud,"[('company_id','in',company_ids)]"
-billing_finance,billing finance,gt.coaching.billing,finance,cru,"[] if user.has_group('account.group_account_invoice') else [(1,'=',0)]"
+billing_finance,billing finance,gt.coaching.billing,finance,cru,"[] if user.has_group('account.group_account_invoice') else [('id','=',0)]"
 transfer_company,transfer company,gt.coaching.transfer,,crud,"[('company_id','in',company_ids)]"
 transfer_manager,transfer manager,gt.coaching.transfer,manager,r,""
 transfer_counselor,transfer counselor,gt.coaching.transfer,counselor,r,""
@@ -49,3 +49,4 @@ work_counselor,work counselor,gt.coaching.work,counselor,r,
 work_faculty,work faculty,gt.coaching.work,faculty,r,
 work_manager,work manager,gt.coaching.work,manager,r,
 work_finance,work finance,gt.coaching.work,finance,r,
+
