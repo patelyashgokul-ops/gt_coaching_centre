@@ -1,4 +1,6 @@
 from unittest.mock import patch
+from psycopg2 import IntegrityError
+from odoo.tools import mute_logger
 
 from odoo.exceptions import AccessError, UserError
 from odoo.tests.common import TransactionCase
@@ -108,9 +110,9 @@ class TestCentre(Centre, TransactionCase):
             self.e.with_context(allow_transfer=True).write({'state':'completed'})
         with self.assertRaises(AccessError):
             self.model('membership').create({'enrollment_id':self.e.id})
-        with self.assertRaises(UserError), self.cr.savepoint():
+        with mute_logger("odoo.sql_db"), self.assertRaises(IntegrityError), self.cr.savepoint():
             self.batch('X',0)
-        with self.assertRaises(UserError), self.cr.savepoint():
+        with mute_logger("odoo.sql_db"), self.assertRaises(IntegrityError), self.cr.savepoint():
             self.model('course').create(dict(name='Duplicate',code='MAT'))
         with self.assertRaises(AccessError):
             self.model('inquiry','faculty').search([])
@@ -174,4 +176,3 @@ class TestCentre(Centre, TransactionCase):
         bill.invalidate_recordset()
         self.assertEqual(bill.received,4000)
         self.assertEqual(bill.outstanding,8000)
-

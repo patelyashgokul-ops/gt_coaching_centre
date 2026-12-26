@@ -77,6 +77,7 @@ class Record(models.AbstractModel):
     def create(self, vals_list):
         self._guard()
         for vals in vals_list:
+            require(vals.get('company_id', self.env.company.id) in self.env.companies.ids, 'Enable the company first.')
             if not self._inputs or set(vals) - set(self._inputs.split() + ['company_id']):
                 raise AccessError('Use the coaching workflow to create this record.')
         rows = self._insert(vals_list)
@@ -90,6 +91,7 @@ class Record(models.AbstractModel):
 
     def write(self, vals):
         self._guard()
+        require(len(self.company_id) <= 1, 'Edit records in one company at a time.')
         if not self._changes or set(vals) - set(self._changes.split()):
             raise AccessError('This information is protected. Use the workflow buttons.')
         self._update_fields(vals)
@@ -225,5 +227,3 @@ class Batch(models.Model):
                 'Select a running batch in the same course and company within its dates.')
         if seat:
             require(self._count() < self.capacity, 'Batch full. Select another batch.')
-
-

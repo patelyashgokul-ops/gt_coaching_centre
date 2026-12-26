@@ -1,5 +1,6 @@
 # Copyright 2026 Golok Technology. See LICENSE.
 from odoo import api, fields, models
+from odoo.tools import SQL
 from odoo.exceptions import AccessError
 from .centre import D, F, G, OPS, PREFIX
 from .billing import finance
@@ -22,8 +23,8 @@ class Work(models.Model):
     overdue = fields.Integer(compute='_counts', groups=F)
 
     @property
-    def _table_query(self):
-        return 'SELECT id, id AS company_id FROM res_company'
+    def _table_sql(self):
+        return SQL('(SELECT id, id AS company_id FROM res_company)')
 
     def _queue(self, key):
         queues = {
@@ -66,4 +67,3 @@ class Work(models.Model):
         return dict(type='ir.actions.act_window', name=self._fields[key].string, res_model=items._name,
                     views=[(False,'list'),(False,'form')], domain=[('id','in',items.ids)],
                     context=dict(default_company_id=self.company_id.id))
-

@@ -165,6 +165,7 @@ class Session(models.Model):
         require(self.state == 'planned', 'Already completed.')
         self._complete(self.attendance_ids)
         self._update_fields({'state': 'completed'})
+        self.attendance_ids.sudo().enrollment_id.invalidate_recordset(['progress'])
 
 
 class Demo(models.Model):
@@ -300,6 +301,9 @@ class Enrollment(models.Model):
         require(not any(s.starts_at < now or s.attendance_ids or
                         self.env['gt.coaching.test'].sudo().search_count([('session_id', '=', s.id)])
                         for s in sessions), 'Wait until the affected class ends before retrying.')
+        require(not self.env['gt.coaching.attendance'].sudo().search_count([
+            ('enrollment_id', '=', self.id), ('session_id.starts_at', '>=', now)]),
+            'The proposed boundary conflicts with recorded attendance.')
         p.sudo()._update_fields({'end': now})
         p.flush_recordset(['end'])
         p.batch_id.invalidate_recordset(['available', 'occupied'])
@@ -311,5 +315,3 @@ class Enrollment(models.Model):
             ('enrollment_id', '=', self.id), ('state', '=', 'pending')]), 'Resolve the pending transfer first.')
         self._cut(D.now())
         self.sudo()._update_fields({'state': 'completed'})
-
-

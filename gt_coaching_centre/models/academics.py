@@ -22,7 +22,9 @@ class Mark(models.AbstractModel):
         for row in self:
             row.session_id._teacher()
             require(not row._final(), 'Use a manager correction for finalized entries.')
-        return super().write(vals)
+        result = super().write(vals)
+        self.sudo().enrollment_id.invalidate_recordset(['progress'])
+        return result
 
     def action_correct(self, state, reason, score=None):
         self.ensure_one()
@@ -40,6 +42,7 @@ class Mark(models.AbstractModel):
         with self.env.cr.savepoint():
             self._update_fields(vals)
             self._validate()
+            self.enrollment_id.invalidate_recordset(['progress'])
             require(old != self._value(), 'Enter a changed value.')
             self.env['gt.coaching.correction'].sudo()._insert({
                 'result_id' if result else 'attendance_id': self.id, 'company_id': self.company_id.id,
@@ -84,7 +87,9 @@ class Test(models.Model):
     def write(self, vals):
         self._guard()
         require(all(t.state == 'draft' for t in self), 'Published tests are locked.')
-        return super().write(vals)
+        result = super().write(vals)
+        self.sudo().enrollment_id.invalidate_recordset(['progress'])
+        return result
 
     def action_register(self):
         self.ensure_one()
@@ -102,6 +107,7 @@ class Test(models.Model):
         self.session_id._complete(self.result_ids)
         self._validate()
         self._update_fields({'state': 'published'})
+        self.result_ids.sudo().enrollment_id.invalidate_recordset(['progress'])
 
 
 class Result(models.Model):
@@ -188,4 +194,3 @@ class ProgressReport(models.AbstractModel):
         rows = self.env['gt.coaching.enrollment'].browse(docids)
         rows._authorize_report()
         return dict(docs=rows, doc_ids=rows.ids, doc_model=rows._name)
-
