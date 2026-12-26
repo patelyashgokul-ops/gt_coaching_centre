@@ -63,6 +63,8 @@ class Record(models.AbstractModel):
     company_id = M('res.company', required=True, default=lambda s: s.env.company, index=True)
 
     def _guard(self, roles=None):
+        if not self.env.user.active or self.env.user.share:
+            raise AccessError('Active internal staff access is required.')
         if not any(self.env.user.has_group(PREFIX + r) for r in (roles or self._roles).split()):
             raise AccessError('Your coaching role does not permit this action.')
         lock(self.env)
@@ -116,6 +118,8 @@ class Record(models.AbstractModel):
         self.ensure_one()
         activity = self._clean().sudo().with_context(mail_activity_quick_update=True)
         old = activity.task_id.exists()
+        if old and (old.res_model != self._name or old.res_id != self.id or not old.automated):
+            old = old.browse()
         if not user:
             old.unlink()
             return

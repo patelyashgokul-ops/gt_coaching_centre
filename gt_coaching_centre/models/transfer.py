@@ -106,6 +106,10 @@ class Workflow(models.TransientModel):
         self.ensure_one()
         self.check_access('read')
         self._check_company()
+        if self.attendance_id:
+            require(self.status in ('present', 'absent'), 'Select Present or Absent for attendance.')
+        if self.result_id:
+            require(self.status in ('scored', 'absent'), 'Select Scored or Absent for a result.')
         require(sum(bool(r) for r in (self.demo_id, self.enrollment_id, self.transfer_id,
                 self.attendance_id, self.result_id)) == 1, 'Select one action.')
         if self.demo_id:
@@ -119,4 +123,3 @@ class Workflow(models.TransientModel):
         else:
             self.result_id.action_correct(self.status, self.reason, self.score if self.status == 'scored' else None)
         return {'type': 'ir.actions.act_window_close'}
-

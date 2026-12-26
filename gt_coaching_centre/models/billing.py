@@ -212,8 +212,10 @@ class Move(models.Model):
         if protected.intersection(vals) or 'state' in vals or 'posted_before' in vals:
             for bill in self._coaching_bills():
                 finance(self.env)
+                if vals.get('state') == 'posted':
+                    lock(self.env)
+                    bill.with_env(self.env)._verify()
                 if bill.move_id.posted_before:
                     require(not protected.intersection(vals) and vals.get('state') != 'draft' and vals.get('posted_before', True),
                             'Keep the original invoice. Use a native credit note for corrections.')
         return super().write(vals)
-

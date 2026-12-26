@@ -11,5 +11,5 @@
     'depends': ['base', 'mail', 'product', 'account'],
     'data': ['security/groups.xml', 'security/ir.access.csv', 'views/centre.xml'],
     'application': True,
+    'uninstall_hook': 'uninstall_hook',
 }
-
