@@ -301,3 +301,71 @@ class TestCentre(Centre, TransactionCase):
         self.assertTrue(bill.review)
         self.assertEqual(bill.received,0)
 
+    def test_combined_and_restricted(self):
+        teacher = self.users['faculty']
+        teacher.sudo().group_ids = [(4,self.env.ref('gt_coaching_centre.counselor').id)]
+        self.assertTrue(self.e.with_user(teacher).has_access('read'))
+        self.assertFalse(self.model('billing','faculty').has_access('read'))
+        with self.assertRaises(AccessError):
+            self.e.with_user(teacher).action_progress()
+        with self.assertRaises(AccessError):
+            self.e.with_user(self.env.ref('base.public_user')).action_request_transfer(self.b.id,'Fake')
+        with self.assertRaises(AccessError):
+            self.model('inquiry','other')._read_group([],[],['__count'])
+        with self.assertRaises(AccessError):
+            self.model('billing','counselor').name_search('')
+        with self.assertRaises(AccessError):
+            self.model('enrollment','counselor').browse(self.e.id).read(['progress'])
+        s = self.session(self.a, 2)
+        with self.assertRaises(UserError):
+            s.with_user(teacher).action_register()
+        with self.assertRaises(AccessError):
+            s.with_user(self.users['other']).action_register()
+        with self.assertRaises(AccessError):
+            s.write({'attendance_ids':[(0,0,{'state':'present'})]})
+
+    def test_rollback_and_forgery(self):
+        test = self.lesson(self.a,0,True,50,42)
+        row = test.result_ids.with_user(self.users['manager'])
+        correction = self.model('correction')
+        with patch.object(type(correction),'_insert',side_effect=UserError('Failure')), self.assertRaises(UserError):
+            row.action_correct('scored','Recheck',40)
+        self.assertEqual(row.score,42)
+        self.assertFalse(correction.search([]))
+        with self.assertRaises(AccessError):
+            correction.create({'new':'Forged'})
+        with self.assertRaises(AccessError):
+            test.result_ids.action_correct('absent','Recheck')
+        with self.assertRaises(UserError):
+            row.action_correct('scored',' ',12)
+        with self.assertRaises(AccessError):
+            self.model('transfer').with_context(default_state='approved').create({'reason':'fake'})
+        with self.assertRaises(AccessError):
+            self.model('session').create({'state':'completed'})
+        with self.assertRaises(AccessError):
+            self.model('attendance','faculty').create({'state':'present'})
+        self.assertFalse(self.model('result','other').search([]))
+
+    def test_programme_limits(self):
+        course=self.model('course').create(dict(name='Other course',code='OTH'))
+        course.action_start()
+        self.course=course
+        wrong=self.batch('D',5)
+        with self.assertRaises(UserError):
+            self.e.action_request_transfer(wrong.id,'Wrong')
+        with self.assertRaises(UserError):
+            self.e.action_request_transfer(self.a.id,'Same')
+        with self.assertRaises(UserError):
+            self.e.action_request_transfer(self.b.id,'')
+        with self.assertRaises(UserError):
+            self.a.write({'active':False})
+        with self.assertRaises(UserError):
+            self.a.write({'start_date':'2027-01-01'})
+        with self.assertRaises(UserError),self.cr.savepoint():
+            self.session(self.b,-1)
+        with self.assertRaises(UserError),self.cr.savepoint():
+            self.model('session').create(dict(name='Invalid',batch_id=self.b.id,
+                starts_at='2027-02-10 12:00:00',ends_at='2027-02-10 12:00:00'))
+        with self.assertRaises(UserError),self.cr.savepoint():
+            self.a.action_close()
+
