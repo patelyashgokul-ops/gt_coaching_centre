@@ -32,6 +32,7 @@ class Mark(models.AbstractModel):
         require(self._final() and isinstance(reason, str) and reason.strip() and state != 'unmarked',
                 'Enter a reason and final value for a finalized entry.')
         result = self._name == 'gt.coaching.result'
+        require(state in (('scored', 'absent') if result else ('present','absent')), 'Select a valid final status.')
         vals = {'state': state}
         if result:
             require((state == 'scored') == (score is not None), 'Provide a score only for scored attempts.')

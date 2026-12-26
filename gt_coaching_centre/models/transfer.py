@@ -49,7 +49,8 @@ class Transfer(models.Model):
     def _decide(self, state, now, **values):
         self.sudo()._update_fields(dict(values, state=state, decided=now, actor_id=self.env.uid))
         self._task()
-        if self.requester_id.active and self.company_id in self.requester_id.sudo().company_ids:
+        if (self.requester_id.active and self.company_id in self.requester_id.sudo().company_ids
+                and self.with_user(self.requester_id).with_context(allowed_company_ids=[self.company_id.id]).has_access('read')):
             self._task(self.requester_id)
 
 

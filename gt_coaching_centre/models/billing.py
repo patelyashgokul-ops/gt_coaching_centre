@@ -142,9 +142,11 @@ class Billing(models.Model):
             if cur.compare_amounts(r.overdue + r.due_today + r.future, m.amount_residual):
                 r.review = True
             partials, exchanges = m._get_reconciled_invoices_partials()
+            if m.amount_total <= 0 or m.currency_id != cur or m.amount_residual < 0:
+                r.review = True
             if exchanges:
                 r.review = True
-            for partial, amount, line in partials:
+            for _partial, amount, line in partials:
                 pay = line.move_id.origin_payment_id
                 if pay:
                     liquidity, counterpart, writeoff = pay._seek_for_lines()

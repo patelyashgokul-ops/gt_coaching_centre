@@ -217,7 +217,7 @@ class Demo(models.Model):
         if old:
             require(old.period_ids.sorted('start')[0].batch_id == batch, 'Already admitted to another batch.')
             return form(old)
-        require(i.state == self.state == 'attended' and i.student_id.active, 'Record attendance and select a student.')
+        require(i.state == self.state == 'attended' and i.student_id and i.student_id.active, 'Record attendance and select a student.')
         batch._eligible(i.course_id)
         require(not enroll.search_count([('student_id', '=', i.student_id.id), ('course_id', '=', i.course_id.id),
                                          ('state', '=', 'active')]), 'Already enrolled in this course.')
@@ -316,4 +316,3 @@ class Enrollment(models.Model):
             ('enrollment_id', '=', self.id), ('state', '=', 'pending')]), 'Resolve the pending transfer first.')
         self._cut(D.now())
         self.sudo()._update_fields({'state': 'completed'})
-
