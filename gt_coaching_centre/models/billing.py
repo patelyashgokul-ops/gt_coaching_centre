@@ -182,10 +182,10 @@ class Billing(models.Model):
         lock(self.env)
         param = self.env['ir.config_parameter'].sudo()
         key = 'gt_coaching_centre.review_cursor'
-        rows = self.sudo().search([('id', '>', int(param.get_param(key, '0')))], order='id', limit=100)
+        rows = self.sudo().search([('id', '>', param.get_int(key, 0))], order='id', limit=100)
         for r in rows:
             r.with_user(r.owner_id).with_context(allowed_company_ids=[r.company_id.id]).action_review()
-        param.set_param(key, rows[-1].id if len(rows) == 100 else 0)
+        param.set_int(key, rows[-1].id if len(rows) == 100 else 0)
 
 
 class Move(models.Model):
@@ -221,3 +221,4 @@ class Move(models.Model):
                     require(not protected.intersection(vals) and vals.get('state') != 'draft' and vals.get('posted_before', True),
                             'Keep the original invoice. Use a native credit note for corrections.')
         return super().write(vals)
+

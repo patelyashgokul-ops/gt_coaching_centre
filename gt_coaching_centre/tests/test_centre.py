@@ -165,6 +165,9 @@ class TestCentre(Centre, TransactionCase):
         bill.action_review()
         self.assertEqual(task,bill.sudo().task_id)
         self.assertTrue(task)
+        self.env['gt.coaching.billing']._cron_review()
+        self.env['gt.coaching.billing']._cron_review()
+        self.assertEqual(task,bill.sudo().task_id)
         original = lines.matched_credit_ids.ids
         self.model('transfer').browse(self.e.action_request_transfer(self.b.id, 'Timing')['res_id']).action_approve()
         self.assertEqual(original,lines.matched_credit_ids.ids)
@@ -276,4 +279,25 @@ class TestCentre(Centre, TransactionCase):
         self.assertFalse(self.a.occupied)
         self.assertFalse(self.e.batch_id)
 
+
+
+    def test_mixed_payment_review(self):
+        from .finance import chart, prepare
+        method = chart(self.env)
+        bill = prepare(self)
+        bill.action_prepare_invoice()
+        move = bill.move_id
+        move.action_post()
+        payment = bill.env['account.payment'].create(dict(partner_id=bill.payer_id.id,
+            payment_type='inbound',partner_type='customer',amount=11900,date='2027-02-01',
+            journal_id=method.journal_id.id,payment_method_line_id=method.id,
+            write_off_line_vals=[dict(name='Allowance',balance=100,amount_currency=100,
+            currency_id=bill.currency_id.id,account_id=move.invoice_line_ids.account_id.id,partner_id=bill.payer_id.id)]))
+        payment.action_post()
+        lines = (move | payment.move_id).line_ids.filtered(lambda l:l.account_type=='asset_receivable')
+        lines.reconcile()
+        bill.invalidate_recordset()
+        self.assertEqual(bill.outstanding,0)
+        self.assertTrue(bill.review)
+        self.assertEqual(bill.received,0)
 
