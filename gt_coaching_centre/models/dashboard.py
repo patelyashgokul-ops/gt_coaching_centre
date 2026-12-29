@@ -7,6 +7,16 @@ from odoo import api, fields, models
 from odoo.exceptions import AccessError, ValidationError
 
 
+class FeePlan(models.Model):
+    _inherit = "coaching.fee.plan"
+
+    # Finance can filter its own plans without permission to read admission records.
+    course_id = fields.Many2one(related="admission_id.course_id", store=True, index=True)
+    batch_id = fields.Many2one(related="admission_id.batch_id", store=True, index=True,
+                               groups="gt_coaching_centre.manager,gt_coaching_centre.receptionist,"
+                                      "gt_coaching_centre.faculty,gt_coaching_centre.exam")
+
+
 class Dashboard(models.AbstractModel):
     _name = "coaching.dashboard"
     _description = "Coaching centre dashboard"
@@ -66,7 +76,7 @@ class Dashboard(models.AbstractModel):
 
         first = parse("start", session.start_date if session else today.replace(day=1) - relativedelta(months=5))
         last = parse("end", session.end_date if session else today)
-        if (first > last or (session and (first < session.start_date or last > session.end_date))
+        if (first.year > 9988 or last.year > 9998 or first > last or (session and (first < session.start_date or last > session.end_date))
                 or last > first + relativedelta(years=10)):
             raise ValidationError(env._("Select an ordered period within the session, up to ten years."))
 
@@ -175,7 +185,7 @@ class Dashboard(models.AbstractModel):
                  scope() + [("state", "=", "conducted")], "check-square-o")
 
         if manager or "finance" in roles:
-            lines = env["coaching.installment"].search(scope("plan_id.admission_id."))
+            lines = env["coaching.installment"].search(scope("plan_id."))
             result["finance"] = []
             for name, title in (("received", env._("Collected")), ("outstanding", env._("Outstanding")),
                                 ("overdue", env._("Overdue"))):

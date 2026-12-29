@@ -179,6 +179,8 @@ class TestDashboardFees(TransactionCase):
         plan = self.schedule()
         self.pay(self.invoice(plan.installment_ids[0]), 10000)
         self.pay(self.invoice(plan.installment_ids[1]), 4000)
+        with self.assertRaises(AccessError):
+            self.admission.with_user(self.accountant).read(["agreed_fee"])
         for env in (self.staff, self.finance):
             data = env["coaching.dashboard"].snapshot({"course": self.batch.course_id.id})
             if env == self.finance:
