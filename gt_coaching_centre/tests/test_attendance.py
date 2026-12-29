@@ -145,6 +145,8 @@ class TestAttendance(TransactionCase):
         with self.assertRaises(ValidationError):
             wizard.action_apply()
         wizard.reason = "Reviewed sign-in sheet"
+        with self.assertRaises(AccessError):
+            wizard.with_context(allowed_company_ids=self.env.company.ids).action_apply()
         wizard.action_apply()
         self.assertEqual(line.rate, "100.00%")
         event = self.staff["coaching.attendance.event"].search([("line_id", "=", line.id)])

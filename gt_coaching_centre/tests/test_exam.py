@@ -68,6 +68,9 @@ class TestExam(TransactionCase):
         self.assertEqual(lines.mapped("rate"), ["72.00%", "72.00%"])
         self.assertEqual(lines.mapped("outcome"), ["pass", "pass"])
         exam.action_review()
+        for user in (self.teacher, self.staff.user):
+            with self.assertRaises(AccessError):
+                exam.with_user(user).action_publish()
         exam.action_publish()
         self.assertEqual((exam.reviewed_by, exam.published_by), (self.coordinator, self.coordinator))
         self.assertTrue(exam.published_at)
@@ -185,6 +188,8 @@ class TestExam(TransactionCase):
         with self.assertRaises(ValidationError):
             wizard.action_apply()
         wizard.reason = "Rechecked answer sheet"
+        with self.assertRaises(AccessError):
+            wizard.with_context(allowed_company_ids=self.env.company.ids).action_apply()
         wizard.action_apply()
         self.assertEqual(result.outcome, "pass")
         self.assertEqual(exam.state, "published")

@@ -61,7 +61,7 @@ class TransferWizard(models.TransientModel):
             if wizard.destination_id:
                 wizard.destination_id.check_access("read")
                 if wizard.destination_id.company_id != wizard.admission_id.company_id:
-                    raise ValidationError(self.env._("Transfer within the admission company."))
+                    raise AccessError(self.env._("Transfers are limited to the admission company."))
 
     @api.depends("admission_id", "source_id")
     def _candidates(self):
