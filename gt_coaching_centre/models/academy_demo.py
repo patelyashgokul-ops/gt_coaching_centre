@@ -18,10 +18,10 @@ class AcademyDemo(models.Model):
             build_academy(self.with_context({}).env)
 
 
-def build_academy(env):
+def build_academy(env, *, company_name="Golok Career Academy"):
     """Create a new isolated company and replay a completed term using business workflows."""
     company = env["res.company"].create({
-        "name": "Golok Career Academy", "currency_id": env.ref("base.INR").id,
+        "name": company_name, "currency_id": env.ref("base.INR").id,
     })
     company.partner_id.tz = "Asia/Kolkata"
     setup = company.with_company(company).with_context(allowed_company_ids=company.ids).env

@@ -1,5 +1,6 @@
 import logging
 from time import perf_counter
+from uuid import uuid4
 
 from odoo import fields
 from odoo.tests.common import TransactionCase
@@ -12,7 +13,10 @@ _logger = logging.getLogger(__name__)
 
 class TestAcademyDemo(TransactionCase):
     def test_golok_career_academy(self):
-        record, counts, before, after, payment = build_academy(self.env)
+        # A demo-enabled database may already have the public academy name.
+        record, counts, before, after, payment = build_academy(
+            self.env, company_name=f"Golok Career Academy {uuid4().hex[:12]}",
+        )
         staff = record.env
         self.assertEqual(counts, [(31, 28), (32, 28), (31, 29)])
         self.assertEqual(before, after)
