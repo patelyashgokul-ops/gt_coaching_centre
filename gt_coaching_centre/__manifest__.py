@@ -10,7 +10,7 @@
     'currency': 'USD',
     'depends': ['base', 'mail', 'product', 'account'],
     'data': ['security/groups.xml', 'security/ir.access.csv', 'views/centre.xml'],
-    'images': ['static/description/banner.gif'],
+    'images': ['static/description/banner.png'],
     'application': True,
     'uninstall_hook': 'uninstall_hook',
 }
