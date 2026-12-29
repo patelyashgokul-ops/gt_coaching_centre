@@ -46,7 +46,7 @@
                         <button class="gt_reset" t-on-click="() => this.load({})">Reset filters</button>
                     </section>
                     <h2 t-if="d.cards.length">Current activity</h2>
-                    <div class="gt_cards">
+                    <div class="gt_cards" t-att-class="{gt_full: d.cards.length === 10}">
                         <button t-foreach="d.cards" t-as="card" t-key="card.key" class="gt_card"
                                 t-att-data-metric="card.key" t-on-click="() => this.open(card.action)">
                             <span><i t-att-class="'fa fa-' + card.icon"/><t t-out="card.title"/></span>
