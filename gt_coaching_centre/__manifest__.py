@@ -1,6 +1,6 @@
 {
     "name": "Coaching Centre Management System",
-    "version": "20.0.1.0.0",
+    "version": "20.0.1.0.1",
     "category": "Education",
     "summary": "Coaching centre administration",
     "author": "Golok Technology",
@@ -9,7 +9,15 @@
     "price": 149.0,
     "currency": "USD",
     "depends": ["base", "mail", "web", "account"],
-    "data": ["views/menus.xml"],
+    "data": [
+        "security/groups.xml",
+        "security/ir.access.csv",
+        "data/defaults.xml",
+        "views/master.xml",
+        "views/configuration.xml",
+        "views/menus.xml",
+    ],
     "application": True,
     "installable": True,
 }
+

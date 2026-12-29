@@ -24,7 +24,18 @@
         <field name="view_mode">form</field>
         <field name="view_id" ref="view_app_info"/>
     </record>
-    <menuitem id="menu_root" name="Coaching Centre" groups="base.group_system" sequence="60"/>
+    <menuitem id="menu_root" name="Coaching Centre" sequence="60"/>
     <menuitem id="menu_overview" name="Application Information" parent="menu_root"
               action="action_app_info" groups="base.group_system" sequence="10"/>
+
+    <menuitem id="menu_config" name="Configuration" parent="menu_root" sequence="50"/>
+    <menuitem id="menu_session" parent="menu_config" action="action_session" sequence="10"/>
+    <menuitem id="menu_category" parent="menu_config" action="action_category" sequence="20"/>
+    <menuitem id="menu_course" parent="menu_config" action="action_course" sequence="30"/>
+    <menuitem id="menu_subject" parent="menu_config" action="action_subject" sequence="40"/>
+    <menuitem id="menu_sequences" name="Sequences" parent="menu_config" action="action_sequences"
+              groups="gt_coaching_centre.admin,base.group_system" sequence="50"/>
+    <menuitem id="menu_settings" parent="menu_config" action="action_settings" sequence="60"/>
+    <menuitem id="menu_roles" parent="menu_config" action="action_roles"
+              groups="gt_coaching_centre.admin" sequence="70"/>
 </odoo>
