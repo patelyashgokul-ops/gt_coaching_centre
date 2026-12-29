@@ -1,0 +1,55 @@
+<odoo>
+    <record id="priv_manager" model="res.groups.privilege">
+        <field name="name">Coaching · Management</field>
+    </record>
+    <record id="manager" model="res.groups">
+        <field name="name">Centre Manager</field>
+        <field name="privilege_id" ref="priv_manager"/>
+        <field name="implied_ids" eval="[Command.link(ref('base.group_user'))]"/>
+    </record>
+    <record id="admin" model="res.groups">
+        <field name="name">Coaching Administrator</field>
+        <field name="privilege_id" ref="priv_manager"/>
+        <field name="implied_ids" eval="[Command.link(ref('gt_coaching_centre.manager'))]"/>
+    </record>
+    <record id="priv_counselor" model="res.groups.privilege">
+        <field name="name">Coaching · Counsellor</field>
+    </record>
+    <record id="counselor" model="res.groups">
+        <field name="name">Counsellor</field>
+        <field name="privilege_id" ref="priv_counselor"/>
+        <field name="implied_ids" eval="[Command.link(ref('base.group_user'))]"/>
+    </record>
+    <record id="priv_receptionist" model="res.groups.privilege">
+        <field name="name">Coaching · Receptionist</field>
+    </record>
+    <record id="receptionist" model="res.groups">
+        <field name="name">Receptionist</field>
+        <field name="privilege_id" ref="priv_receptionist"/>
+        <field name="implied_ids" eval="[Command.link(ref('base.group_user'))]"/>
+    </record>
+    <record id="priv_faculty" model="res.groups.privilege">
+        <field name="name">Coaching · Faculty</field>
+    </record>
+    <record id="faculty" model="res.groups">
+        <field name="name">Faculty</field>
+        <field name="privilege_id" ref="priv_faculty"/>
+        <field name="implied_ids" eval="[Command.link(ref('base.group_user'))]"/>
+    </record>
+    <record id="priv_finance" model="res.groups.privilege">
+        <field name="name">Coaching · Accountant</field>
+    </record>
+    <record id="finance" model="res.groups">
+        <field name="name">Accountant</field>
+        <field name="privilege_id" ref="priv_finance"/>
+        <field name="implied_ids" eval="[Command.link(ref('base.group_user'))]"/>
+    </record>
+    <record id="priv_exam" model="res.groups.privilege">
+        <field name="name">Coaching · Exam Coordinator</field>
+    </record>
+    <record id="exam" model="res.groups">
+        <field name="name">Exam Coordinator</field>
+        <field name="privilege_id" ref="priv_exam"/>
+        <field name="implied_ids" eval="[Command.link(ref('base.group_user'))]"/>
+    </record>
+</odoo>

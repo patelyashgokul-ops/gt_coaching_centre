@@ -1,0 +1,3 @@
+<odoo>
+    <function model="gt.coaching.settings" name="_initialize_defaults"/>
+</odoo>

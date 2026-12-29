@@ -1,0 +1,182 @@
+<odoo>
+    <record id="view_session_list" model="ir.ui.view">
+        <field name="name">gt.coaching.session.list</field>
+        <field name="model">gt.coaching.session</field>
+        <field name="arch" type="xml">
+            <list delete="0">
+                <field name="code"/>
+                <field name="name"/>
+                <field name="company_id" groups="base.group_multi_company"/>
+                <field name="start_date"/>
+                <field name="end_date"/>
+            </list>
+        </field>
+    </record>
+    <record id="view_session_form" model="ir.ui.view">
+        <field name="name">gt.coaching.session.form</field>
+        <field name="model">gt.coaching.session</field>
+        <field name="arch" type="xml">
+            <form delete="0">
+                <sheet>
+                    <widget name="web_ribbon" title="Archived" bg_color="text-bg-danger" invisible="active"/>
+                    <group>
+                        <field name="code"/>
+                        <field name="name"/>
+                        <field name="company_id" groups="base.group_multi_company" readonly="id"/>
+                        <field name="start_date"/>
+                        <field name="end_date"/>
+                        <field name="active" invisible="True"/>
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+    <record id="action_session" model="ir.actions.act_window">
+        <field name="name">Academic Sessions</field>
+        <field name="res_model">gt.coaching.session</field>
+        <field name="view_mode">list,form</field>
+    </record>
+
+    <record id="view_category_list" model="ir.ui.view">
+        <field name="name">gt.coaching.category.list</field>
+        <field name="model">gt.coaching.category</field>
+        <field name="arch" type="xml">
+            <list delete="0">
+                <field name="code"/>
+                <field name="name"/>
+                <field name="company_id" groups="base.group_multi_company"/>
+            </list>
+        </field>
+    </record>
+    <record id="view_category_form" model="ir.ui.view">
+        <field name="name">gt.coaching.category.form</field>
+        <field name="model">gt.coaching.category</field>
+        <field name="arch" type="xml">
+            <form delete="0">
+                <sheet>
+                    <widget name="web_ribbon" title="Archived" bg_color="text-bg-danger" invisible="active"/>
+                    <group>
+                        <field name="code"/>
+                        <field name="name"/>
+                        <field name="company_id" groups="base.group_multi_company" readonly="id"/>
+                        <field name="active" invisible="True"/>
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+    <record id="action_category" model="ir.actions.act_window">
+        <field name="name">Course Categories</field>
+        <field name="res_model">gt.coaching.category</field>
+        <field name="view_mode">list,form</field>
+    </record>
+
+    <record id="view_subject_list" model="ir.ui.view">
+        <field name="name">gt.coaching.subject.list</field>
+        <field name="model">gt.coaching.subject</field>
+        <field name="arch" type="xml">
+            <list delete="0">
+                <field name="code"/>
+                <field name="name"/>
+                <field name="company_id" groups="base.group_multi_company"/>
+            </list>
+        </field>
+    </record>
+    <record id="view_subject_form" model="ir.ui.view">
+        <field name="name">gt.coaching.subject.form</field>
+        <field name="model">gt.coaching.subject</field>
+        <field name="arch" type="xml">
+            <form delete="0">
+                <sheet>
+                    <widget name="web_ribbon" title="Archived" bg_color="text-bg-danger" invisible="active"/>
+                    <group>
+                        <field name="code"/>
+                        <field name="name"/>
+                        <field name="company_id" groups="base.group_multi_company" readonly="id"/>
+                        <field name="active" invisible="True"/>
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+    <record id="action_subject" model="ir.actions.act_window">
+        <field name="name">Subjects</field>
+        <field name="res_model">gt.coaching.subject</field>
+        <field name="view_mode">list,form</field>
+    </record>
+
+    <record id="view_course_list" model="ir.ui.view">
+        <field name="name">gt.coaching.course.list</field>
+        <field name="model">gt.coaching.course</field>
+        <field name="arch" type="xml">
+            <list delete="0">
+                <field name="code"/>
+                <field name="name"/>
+                <field name="company_id" groups="base.group_multi_company"/>
+                <field name="category_id"/>
+                <field name="duration_months"/>
+                <field name="currency_id" column_invisible="True"/>
+                <field name="standard_fee" groups="gt_coaching_centre.manager,gt_coaching_centre.finance"/>
+                <field name="subject_ids" widget="many2many_tags"/>
+            </list>
+        </field>
+    </record>
+    <record id="view_course_form" model="ir.ui.view">
+        <field name="name">gt.coaching.course.form</field>
+        <field name="model">gt.coaching.course</field>
+        <field name="arch" type="xml">
+            <form delete="0">
+                <sheet>
+                    <widget name="web_ribbon" title="Archived" bg_color="text-bg-danger" invisible="active"/>
+                    <group>
+                        <field name="code"/>
+                        <field name="name"/>
+                        <field name="company_id" groups="base.group_multi_company" readonly="id"/>
+                        <field name="category_id"/>
+                        <field name="duration_months"/>
+                        <field name="currency_id" invisible="True"/>
+                        <field name="standard_fee" groups="gt_coaching_centre.manager,gt_coaching_centre.finance"/>
+                        <field name="subject_ids" widget="many2many_tags"/>
+                        <field name="active" invisible="True"/>
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+    <record id="action_course" model="ir.actions.act_window">
+        <field name="name">Courses</field>
+        <field name="res_model">gt.coaching.course</field>
+        <field name="view_mode">list,form</field>
+    </record>
+
+    <record id="view_settings_list" model="ir.ui.view">
+        <field name="name">gt.coaching.settings.list</field>
+        <field name="model">gt.coaching.settings</field>
+        <field name="arch" type="xml">
+            <list create="0" delete="0" duplicate="0">
+                <field name="company_id"/>
+                <field name="session_id"/>
+            </list>
+        </field>
+    </record>
+    <record id="view_settings_form" model="ir.ui.view">
+        <field name="name">gt.coaching.settings.form</field>
+        <field name="model">gt.coaching.settings</field>
+        <field name="arch" type="xml">
+            <form create="0" delete="0" duplicate="0">
+                <sheet>
+                    <group>
+                        <field name="company_id"/>
+                        <field name="session_id"/>
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+    <record id="action_settings" model="ir.actions.act_window">
+        <field name="name">Settings</field>
+        <field name="res_model">gt.coaching.settings</field>
+        <field name="view_mode">list,form</field>
+    </record>
+
+</odoo>

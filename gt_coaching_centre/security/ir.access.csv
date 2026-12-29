@@ -1,0 +1,34 @@
+id,name,model_id,group_id/id,operation,domain
+category_company,category company boundary,gt.coaching.category,,crud,"[('company_id', 'in', company_ids)]"
+category_manager,category manager,gt.coaching.category,gt_coaching_centre.manager,cru,
+category_counselor,category counselor,gt.coaching.category,gt_coaching_centre.counselor,r,
+category_receptionist,category receptionist,gt.coaching.category,gt_coaching_centre.receptionist,r,
+category_faculty,category faculty,gt.coaching.category,gt_coaching_centre.faculty,r,
+category_finance,category finance,gt.coaching.category,gt_coaching_centre.finance,r,
+category_exam,category exam,gt.coaching.category,gt_coaching_centre.exam,r,
+course_company,course company boundary,gt.coaching.course,,crud,"[('company_id', 'in', company_ids)]"
+course_manager,course manager,gt.coaching.course,gt_coaching_centre.manager,cru,
+course_counselor,course counselor,gt.coaching.course,gt_coaching_centre.counselor,r,
+course_receptionist,course receptionist,gt.coaching.course,gt_coaching_centre.receptionist,r,
+course_faculty,course faculty,gt.coaching.course,gt_coaching_centre.faculty,r,
+course_finance,course finance,gt.coaching.course,gt_coaching_centre.finance,r,
+course_exam,course exam,gt.coaching.course,gt_coaching_centre.exam,r,
+subject_company,subject company boundary,gt.coaching.subject,,crud,"[('company_id', 'in', company_ids)]"
+subject_manager,subject manager,gt.coaching.subject,gt_coaching_centre.manager,cru,
+subject_counselor,subject counselor,gt.coaching.subject,gt_coaching_centre.counselor,r,
+subject_receptionist,subject receptionist,gt.coaching.subject,gt_coaching_centre.receptionist,r,
+subject_faculty,subject faculty,gt.coaching.subject,gt_coaching_centre.faculty,r,
+subject_finance,subject finance,gt.coaching.subject,gt_coaching_centre.finance,r,
+subject_exam,subject exam,gt.coaching.subject,gt_coaching_centre.exam,r,
+session_company,session company boundary,gt.coaching.session,,crud,"[('company_id', 'in', company_ids)]"
+session_manager,session manager,gt.coaching.session,gt_coaching_centre.manager,cru,
+session_counselor,session counselor,gt.coaching.session,gt_coaching_centre.counselor,r,
+session_receptionist,session receptionist,gt.coaching.session,gt_coaching_centre.receptionist,r,
+session_faculty,session faculty,gt.coaching.session,gt_coaching_centre.faculty,r,
+session_finance,session finance,gt.coaching.session,gt_coaching_centre.finance,r,
+session_exam,session exam,gt.coaching.session,gt_coaching_centre.exam,r,
+settings_company,settings company boundary,gt.coaching.settings,,crud,"[('company_id', 'in', company_ids)]"
+settings_manager,settings manager,gt.coaching.settings,gt_coaching_centre.manager,r,
+settings_admin,settings admin,gt.coaching.settings,gt_coaching_centre.admin,ru,
+role_assignment_admin,Coaching roles,gt.coaching.role.assignment,gt_coaching_centre.admin,crud,
+sequence_company,Coaching sequences by company,ir.sequence,,crud,"['|', ('code', 'not in', ['gt.coaching.student', 'gt.coaching.admission']), ('company_id', 'in', company_ids)]"
