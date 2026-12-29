@@ -1,5 +1,11 @@
 # Change log
 
+## 20.0.1.0.17 · Release candidate
+
+- Deferred the fictional academy's accounting setup until Odoo finishes loading its registry. This keeps the generic chart and the academy's own invoice and payment together without loading additional accounting examples.
+- Added coverage for initial demo loading, repeated requests and loading demos on an already running registry.
+
+
 ## 20.0.1.0.16 · Release candidate
 
 - Added a regression check for menu actions and their configured views. The previous build's business workflows and data model are unchanged.

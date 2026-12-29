@@ -12,6 +12,21 @@ class AcademyDemo(models.Model):
     def _load_academy_demo(self):
         if not self.env.su or not self.env.context.get("install_demo"):
             raise AccessError(self.env._("Load the academy only in demo mode."))
+        # Like account's own chart setup, wait for the fully loaded registry.
+        # Only queue a flag, never a cursor or an environment from XML loading.
+        if not self.env.registry.loaded:
+            self.env.registry._gt_coaching_demo_pending = True
+            return
+        self._create_academy_once()
+
+    def _register_hook(self):
+        super()._register_hook()
+        registry = self.env.registry
+        if registry.loaded and getattr(registry, "_gt_coaching_demo_pending", False):
+            del registry._gt_coaching_demo_pending
+            self._create_academy_once()
+
+    def _create_academy_once(self):
         if not self.env["res.company"].with_context(active_test=False).search_count([
             ("name", "=", "Golok Career Academy"),
         ]):

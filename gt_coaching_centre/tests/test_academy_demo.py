@@ -1,8 +1,10 @@
 import logging
 from time import perf_counter
+from unittest.mock import patch
 from uuid import uuid4
 
 from odoo import fields
+from odoo.exceptions import AccessError
 from odoo.tests.common import TransactionCase
 
 from ..models.academy_demo import build_academy
@@ -12,6 +14,27 @@ _logger = logging.getLogger(__name__)
 
 
 class TestAcademyDemo(TransactionCase):
+    def test_deferred_demo(self):
+        settings = self.env["gt.coaching.settings"].sudo()
+        registry = self.env.registry
+        with self.assertRaises(AccessError):
+            settings.with_context(install_demo=False)._load_academy_demo()
+        demo = settings.with_context(install_demo=True)
+        self.assertFalse(hasattr(registry, "_gt_coaching_demo_pending"))
+        self.addCleanup(vars(registry).pop, "_gt_coaching_demo_pending", None)
+        with patch.object(type(settings), "_create_academy_once") as create:
+            with patch.object(registry, "loaded", False):
+                demo._load_academy_demo()
+                demo._load_academy_demo()
+                create.assert_not_called()
+                self.assertTrue(registry._gt_coaching_demo_pending)
+            settings._register_hook()
+            settings._register_hook()
+            create.assert_called_once_with()
+            demo._load_academy_demo()
+            self.assertEqual(create.call_count, 2)
+            self.assertFalse(hasattr(registry, "_gt_coaching_demo_pending"))
+
     def test_golok_career_academy(self):
         # A demo-enabled database may already have the public academy name.
         record, counts, before, after, payment = build_academy(
