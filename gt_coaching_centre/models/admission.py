@@ -193,6 +193,11 @@ class Admission(models.Model):
         _serialize(self.env)
 
     def action_confirm(self):
+        return self._confirm_at()
+
+    def _confirm_at(self, effective=None):
+        # Only the internal demo loader supplies a historical start. Public
+        # confirmation always uses server time after acquiring the manager lock.
         self._manager_lock()
         if self.state == "active":
             return True
@@ -200,6 +205,10 @@ class Admission(models.Model):
             raise ValidationError(self.env._("Confirm an open draft."))
         self._validate_draft()
         now = fields.Datetime.now()
+        if effective is not None:
+            if effective > now or not self.batch_id._covers(effective):
+                raise ValidationError(self.env._("Check the admission start date."))
+            now = effective
         super().write({"state": "active", "confirmed_at": now})
         self.env["gt.coaching.membership"].sudo().with_context({}).create({
             "admission_id": self.id, "student_id": self.student_id.id, "batch_id": self.batch_id.id, "start": now,

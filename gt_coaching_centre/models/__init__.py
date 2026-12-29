@@ -13,3 +13,4 @@ from . import transfer
 from . import progress
 from . import reports
 from . import dashboard
+from . import academy_demo

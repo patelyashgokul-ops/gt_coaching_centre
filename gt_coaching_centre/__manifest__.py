@@ -1,6 +1,6 @@
 {
     "name": "Coaching Centre Management System",
-    "version": "20.0.1.0.13",
+    "version": "20.0.1.0.14",
     "category": "Education",
     "summary": "Coaching centre administration",
     "author": "Golok Technology",
@@ -34,6 +34,7 @@
         "views/reporting.xml",
         "views/dashboard.xml",
     ],
+    "demo": ["demo/academy.xml"],
     "assets": {
         "web.assets_backend": [
             "gt_coaching_centre/static/src/dashboard/dashboard.js",
