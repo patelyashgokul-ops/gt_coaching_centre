@@ -98,3 +98,20 @@ attendance_faculty,Assigned marks,coaching.attendance,gt_coaching_centre.faculty
 correction_manager,Correct attendance,coaching.attendance.correction,gt_coaching_centre.manager,crud,
 attendance_event_company,Attendance audit companies,coaching.attendance.event,,crud,"[('line_id.company_id','in',company_ids)]"
 attendance_event_manager,Review corrections,coaching.attendance.event,gt_coaching_centre.manager,r,
+batch_exam,Exam batches,gt.coaching.batch,gt_coaching_centre.exam,r,
+faculty_exam,Exam faculty,gt.coaching.faculty,gt_coaching_centre.exam,r,
+type_company,Test type companies,coaching.test.type,,crud,"[('company_id','in',company_ids)]"
+type_exam,Test types,coaching.test.type,gt_coaching_centre.exam,cru,
+type_manager,Test type lookup,coaching.test.type,gt_coaching_centre.manager,r,
+type_faculty,Test type lookup,coaching.test.type,gt_coaching_centre.faculty,r,
+exam_company,Test companies,coaching.exam,,crud,"[('company_id','in',company_ids)]"
+exam_coord,Schedule and publish,coaching.exam,gt_coaching_centre.exam,cru,
+exam_manager,Test history,coaching.exam,gt_coaching_centre.manager,r,
+exam_faculty,Assigned tests,coaching.exam,gt_coaching_centre.faculty,r,"[('faculty_id.user_id','=',user.id)]"
+result_company,Result companies,coaching.result,,crud,"[('company_id','in',company_ids)]"
+result_exam,Review results,coaching.result,gt_coaching_centre.exam,r,
+result_manager,Result history,coaching.result,gt_coaching_centre.manager,r,
+result_faculty,Assigned marks,coaching.result,gt_coaching_centre.faculty,ru,"[('exam_id.faculty_id.user_id','=',user.id)]"
+result_correct_manager,Published correction,coaching.result.correction,gt_coaching_centre.manager,crud,
+result_event_company,Result history companies,coaching.result.event,,crud,"[('result_id.company_id','in',company_ids)]"
+result_event_manager,Correction log,coaching.result.event,gt_coaching_centre.manager,r,
