@@ -1,0 +1,139 @@
+<odoo>
+    <record id="print_admission" model="ir.actions.report">
+        <field name="name">Admission Confirmation</field>
+        <field name="model">coaching.admission</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">gt_coaching_centre.admission_confirmation</field>
+        <field name="binding_model_id" ref="model_coaching_admission"/>
+        <field name="group_ids" eval="[Command.set([ref('manager'), ref('receptionist')])]"/>
+    </record>
+    <template id="admission_confirmation">
+        <t t-call="web.html_container">
+            <t t-foreach="docs" t-as="o">
+                <t t-call="web.external_layout">
+                    <div class="page">
+                        <h2>Admission Confirmation</h2>
+                        <p class="text-muted"><span t-field="o.company_id.name"/> · Printed <span t-out="printed"/></p>
+                        <table class="table table-sm">
+                            <tbody>
+                                <tr><th style="width:32%">Admission</th><td><span t-field="o.name"/></td></tr>
+                                <tr><th style="width:32%">Confirmed on</th><td><span t-field="o.confirmed_at"/></td></tr>
+                                <tr><th style="width:32%">Student ID</th><td><span t-field="o.student_id.code"/></td></tr>
+                                <tr><th style="width:32%">Student</th><td><span t-field="o.student_id.name"/></td></tr>
+                                <tr><th style="width:32%">Course</th><td><span t-field="o.course_id"/></td></tr>
+                                <tr><th style="width:32%">Current batch</th><td><span t-field="o.batch_id"/></td></tr>
+                                <tr><th style="width:32%">Status</th><td><span t-field="o.state"/></td></tr>
+                                <tr><th style="width:32%">Agreed fee</th><td><span t-field="o.agreed_fee"/> <span t-field="o.currency_id.name"/></td></tr>
+                            </tbody>
+                        </table>
+                        <p>This confirms enrolment. Please refer to the accounting receipt for payment details.</p>
+                    </div>
+                </t>
+            </t>
+        </t>
+    </template>
+    <record id="print_student" model="ir.actions.report">
+        <field name="name">Student Information</field>
+        <field name="model">coaching.student</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">gt_coaching_centre.student_information</field>
+        <field name="binding_model_id" ref="model_coaching_student"/>
+        <field name="group_ids" eval="[Command.set([ref('manager'), ref('receptionist')])]"/>
+    </record>
+    <template id="student_information">
+        <t t-call="web.html_container">
+            <t t-foreach="docs" t-as="o">
+                <t t-call="web.external_layout">
+                    <div class="page">
+                        <h2>Student Information</h2>
+                        <p class="text-muted"><span t-field="o.company_id.name"/> · Printed <span t-out="printed"/></p>
+                        <table class="table table-sm">
+                            <tbody>
+                                <tr><th style="width:32%">Student ID</th><td><span t-field="o.code"/></td></tr>
+                                <tr><th style="width:32%">Name</th><td><span t-field="o.name"/></td></tr>
+                                <tr><th style="width:32%">Telephone</th><td><span t-field="o.phone"/></td></tr>
+                                <tr><th style="width:32%">Email</th><td><span t-field="o.email"/></td></tr>
+                                <tr><th style="width:32%">Guardian</th><td><span t-field="o.guardian_name"/></td></tr>
+                                <tr><th style="width:32%">Relationship</th><td><span t-field="o.guardian_relationship"/></td></tr>
+                                <tr><th style="width:32%">Guardian telephone</th><td><span t-field="o.guardian_phone"/></td></tr>
+                                <tr><th style="width:32%">Education</th><td><span t-field="o.education"/></td></tr>
+                                <tr><th style="width:32%">Emergency contact</th><td><span t-field="o.emergency_name"/></td></tr>
+                                <tr><th style="width:32%">Emergency telephone</th><td><span t-field="o.emergency_phone"/></td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </t>
+            </t>
+        </t>
+    </template>
+    <record id="print_batch" model="ir.actions.report">
+        <field name="name">Batch List</field>
+        <field name="model">gt.coaching.batch</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">gt_coaching_centre.batch_list</field>
+        <field name="binding_model_id" ref="model_gt_coaching_batch"/>
+        <field name="group_ids" eval="[Command.set([ref('manager')])]"/>
+    </record>
+    <template id="batch_list">
+        <t t-call="web.html_container">
+            <t t-foreach="docs" t-as="o">
+                <t t-call="web.external_layout">
+                    <div class="page">
+                        <h2>Batch List</h2>
+                        <p class="text-muted"><span t-field="o.company_id.name"/> · Printed <span t-out="printed"/></p>
+                        <h4><span t-field="o.name"/> · <span t-field="o.course_id"/></h4>
+                        <p><span t-field="o.start_date"/> to <span t-field="o.end_date"/></p>
+                        <p>Occupied <span t-field="o.occupied"/> of <span t-field="o.capacity"/> · Available <span t-field="o.available"/></p>
+                        <table class="table table-sm">
+                            <thead><tr><th>Admission</th><th>Student ID</th><th>Student</th><th>Joined batch</th></tr></thead>
+                            <tbody>
+                                <tr t-foreach="rosters.get(o, [])" t-as="member">
+                                    <td><span t-field="member.admission_id"/></td>
+                                    <td><span t-field="member.student_id.code"/></td>
+                                    <td><span t-field="member.student_id.name"/></td>
+                                    <td><span t-field="member.start"/></td>
+                                </tr>
+                            </tbody>
+                        </table>
+                        <p t-if="not rosters.get(o)">No current members.</p>
+                    </div>
+                </t>
+            </t>
+        </t>
+    </template>
+    <record id="print_timetable" model="ir.actions.report">
+        <field name="name">Timetable</field>
+        <field name="model">gt.coaching.booking</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">gt_coaching_centre.class_timetable</field>
+        <field name="binding_model_id" ref="model_gt_coaching_booking"/>
+        <field name="group_ids" eval="[Command.set([ref('manager'), ref('faculty')])]"/>
+    </record>
+    <template id="class_timetable">
+        <t t-call="web.html_container">
+            <t t-foreach="docs.grouped('company_id').values()" t-as="rows">
+                <t t-set="o" t-value="rows[0]"/>
+                <t t-call="web.external_layout">
+                    <div class="page">
+                        <h2>Timetable</h2>
+                        <p class="text-muted"><span t-field="o.company_id.name"/> · Printed <span t-out="printed"/></p>
+                        <p>Selected sessions · <span t-out="user.tz or 'UTC'"/></p>
+                        <table class="table table-sm" style="font-size:13px;">
+                            <thead><tr><th>Start</th><th>End</th><th>Class or demo</th><th>Faculty</th><th>Room</th><th>Status</th></tr></thead>
+                            <tbody>
+                                <tr t-foreach="rows" t-as="slot">
+                                    <td><span t-field="slot.start"/></td>
+                                    <td><span t-field="slot.end"/></td>
+                                    <td><span t-field="slot.kind"/> · <span t-field="slot.name"/></td>
+                                    <td><span t-field="slot.faculty_id"/></td>
+                                    <td><span t-field="slot.room_id"/></td>
+                                    <td><span t-field="slot.state"/></td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </t>
+            </t>
+        </t>
+    </template>
+</odoo>
