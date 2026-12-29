@@ -98,7 +98,11 @@ class TestFoundation(TransactionCase):
         self.assertEqual(self.course.standard_fee, 0)
 
     def test_company_isolation(self):
-        foreign = self.env["gt.coaching.category"].create({"name": "Other", "code": self.category.code})
+        # Keep repeated codes independent of existing customer and timetable data.
+        isolated = self.env["res.company"].create({"name": "Foundation isolation fixture"})
+        foreign = self.env["gt.coaching.category"].create({
+            "name": "Other", "code": self.category.code, "company_id": isolated.id,
+        })
         self.assertNotIn(foreign.id, self.as_role("category").search([]).ids)
         with self.assertRaises(AccessError):
             foreign.with_user(self.manager).read(["name"])
@@ -108,7 +112,7 @@ class TestFoundation(TransactionCase):
             self.course.write({"company_id": self.other.id})
         with self.assertRaises(UserError):
             self.course.sudo().write({"category_id": foreign.id})
-        outside = self.env["gt.coaching.subject"].create({"name": "Other", "code": "GK"})
+        outside = self.env["gt.coaching.subject"].create({"name": "Other", "code": "GK", "company_id": isolated.id})
         with self.assertRaises(UserError):
             self.course.sudo().write({"subject_ids": [Command.link(outside.id)]})
         sequences = self.as_role("course").env["ir.sequence"].search([("code", "=", "gt.coaching.student")])
