@@ -114,8 +114,8 @@ class TransferWizard(models.TransientModel):
             "admission_id": admission.id, "previous_id": old.id, "current_id": new.id,
             "actor_id": self.env.uid, "effective_at": when, "reason": reason,
         })
-        admission._event(self.env._("Transferred from %(source)s to %(target)s",
-                                    source=source.name, target=target.name))
+        admission._event(self.env._("Transferred from %(old_batch)s to %(target)s",
+                                    old_batch=source.name, target=target.name))
 
 
 class Transfer(models.Model):

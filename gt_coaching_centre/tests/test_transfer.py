@@ -1,3 +1,4 @@
+import logging
 from datetime import timedelta
 from unittest.mock import patch
 
@@ -7,6 +8,9 @@ from odoo.tests import Form
 from odoo.tests.common import TransactionCase, new_test_user
 
 from . import test_fees
+from .test_timetable import setup_academy
+
+_logger = logging.getLogger(__name__)
 
 
 class TestTransfer(TransactionCase):
@@ -153,6 +157,9 @@ class TestTransfer(TransactionCase):
             old = self.register(self.booking(self.batch, clock.return_value))
             self.assertEqual(len(old.line_ids), 31)
             self.assertNotIn(self.admission, old.sudo().line_ids.admission_id)
+            _logger.info("Transfer verified: 32/40 to 31/40 and 28/40 to 29/40. Unchanged IDs %s. "
+                         "INR 10000 received, 20000 due. 25 attendance lines, scores 64/100, 36/50, 43/50.",
+                         [[row["id"] for row in group] for group in before])
 
     def test_duplicate_and_stale(self):
         first, stale = self.wizard(), self.wizard()
@@ -263,3 +270,44 @@ class TestTransfer(TransactionCase):
             wizard.action_apply()
         with self.assertRaises(ValidationError):
             self.admission.action_transfer_dialog()
+
+    def test_company_boundary(self):
+        _, _, _, batches, _, _ = setup_academy(self.env)
+        wizard = self.wizard()
+        foreign = batches[0]
+        self.assertNotIn(foreign, wizard.candidates)
+        with self.assertRaises(AccessError):
+            wizard.destination_id = foreign
+            wizard.action_apply()
+        self.assertFalse(self.origin.end)
+
+    def test_exam_boundary(self):
+        now = self.start + timedelta(minutes=5)
+        exam_env = self.staff["coaching.exam"].with_user(self.coordinator).env
+        kind = exam_env["coaching.test.type"].create({"name": "Quiz", "code": "Q"})
+        with patch.object(fields.Datetime, "now", return_value=now):
+            exam = exam_env["coaching.exam"].create({
+                "name": "Boundary", "type_id": kind.id, "start": now,
+                "batch_id": self.batch.id, "faculty_id": self.teachers[0].id,
+                "course_id": self.batch.course_id.id, "subject_id": self.subject.id,
+            })
+            exam.action_conduct()
+            wizard = self.wizard()
+            with self.assertRaisesRegex(ValidationError, "frozen"):
+                wizard.action_apply()
+        self.assertFalse(self.origin.end)
+
+    def test_seat_released_during_wizard(self):
+        self.target.capacity = 1
+        occupant = self.enroll(self.target, 1)
+        now = fields.Datetime.now()
+        with patch.object(fields.Datetime, "now", return_value=now) as clock:
+            wizard = self.wizard()
+            wizard.effective_at = now
+            clock.return_value += timedelta(seconds=20)
+            occupant._close("completed", "Completed course")
+            with self.assertRaisesRegex(ValidationError, "Seats changed"):
+                wizard.action_apply()
+            wizard.effective_at = False
+            wizard.action_apply()
+            self.assertEqual(self.origin.end, clock.return_value)
