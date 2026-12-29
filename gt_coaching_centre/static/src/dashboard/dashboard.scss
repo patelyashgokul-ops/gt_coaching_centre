@@ -39,7 +39,7 @@
         }
     }
     .gt_cards, .gt_fees, .gt_analysis { display: grid; gap: 12px; }
-    .gt_cards { grid-template-columns: repeat(auto-fit, minmax(min(205px, 100%), 1fr)); }
+    .gt_cards { grid-template-columns: repeat(auto-fit, minmax(unquote("min(205px, 100%)"), 1fr)); }
     .gt_card, .gt_panel {
         background: white; border: 1px solid #e0e3e6; padding: 18px; border-radius: 12px;
         min-width: 0; position: relative; box-shadow: 0 2px 4px #14253d06;
@@ -54,7 +54,7 @@
         .gt_arrow { position: absolute; bottom: 18px; right: 18px; font-size: 18px; }
     }
     .gt_fees {
-        grid-template-columns: repeat(auto-fit, minmax(min(225px, 100%), 1fr));
+        grid-template-columns: repeat(auto-fit, minmax(unquote("min(225px, 100%)"), 1fr));
         background: var(--gt-navy); color: white; border-radius: 12px; padding: 6px;
         button { padding: 16px; border-radius: 8px; overflow-wrap: anywhere; }
         button:hover { background: #263b56; }
@@ -63,7 +63,7 @@
         span { color: #e1e8f0; }
         i { margin-left: 6px; }
     }
-    .gt_analysis { grid-template-columns: repeat(auto-fit, minmax(min(355px, 100%), 1fr)); }
+    .gt_analysis { grid-template-columns: repeat(auto-fit, minmax(unquote("min(355px, 100%)"), 1fr)); }
     .gt_panel { padding: 22px; }
     .gt_panel p, .gt_rate span { color: #51627a; }
     .gt_chart {
