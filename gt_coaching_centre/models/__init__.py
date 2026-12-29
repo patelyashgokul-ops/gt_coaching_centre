@@ -6,3 +6,4 @@ from . import timetable
 from . import enquiry
 from . import admission
 from . import fees
+from . import attendance

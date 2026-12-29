@@ -89,3 +89,12 @@ plan_finance,Accountant fee plans,coaching.fee.plan,gt_coaching_centre.finance,r
 installment_company,Installment company,coaching.installment,,crud,"[('company_id','in',company_ids)]"
 installment_manager,Manager balances,coaching.installment,gt_coaching_centre.manager,r,
 installment_finance,Accountant balances,coaching.installment,gt_coaching_centre.finance,r,
+register_company,Attendance companies,coaching.register,,crud,"[('company_id','in',company_ids)]"
+register_manager,Register review,coaching.register,gt_coaching_centre.manager,r,
+register_faculty,Assigned registers,coaching.register,gt_coaching_centre.faculty,ru,"[('booking_id.faculty_id.user_id','=',user.id)]"
+attendance_company,Attendance companies,coaching.attendance,,crud,"[('company_id','in',company_ids)]"
+attendance_manager,Attendance review,coaching.attendance,gt_coaching_centre.manager,r,
+attendance_faculty,Assigned marks,coaching.attendance,gt_coaching_centre.faculty,ru,"[('register_id.booking_id.faculty_id.user_id','=',user.id)]"
+correction_manager,Correct attendance,coaching.attendance.correction,gt_coaching_centre.manager,crud,
+attendance_event_company,Attendance audit companies,coaching.attendance.event,,crud,"[('line_id.company_id','in',company_ids)]"
+attendance_event_manager,Review corrections,coaching.attendance.event,gt_coaching_centre.manager,r,

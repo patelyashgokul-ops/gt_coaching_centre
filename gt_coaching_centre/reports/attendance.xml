@@ -1,0 +1,37 @@
+<odoo>
+    <record id="print_attendance" model="ir.actions.report">
+        <field name="name">Attendance History</field>
+        <field name="model">coaching.attendance</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">gt_coaching_centre.attendance_history</field>
+        <field name="binding_model_id" ref="model_coaching_attendance"/>
+        <field name="group_ids" eval="[Command.set([ref('manager'), ref('faculty')])]"/>
+    </record>
+    <template id="attendance_history">
+        <t t-call="web.html_container">
+            <t t-foreach="docs.grouped('company_id').values()" t-as="rows">
+                <t t-set="o" t-value="rows[0]"/>
+                <t t-call="web.external_layout">
+                    <div class="page">
+                        <h2>Attendance history</h2>
+                        <p>Rates cover all visible confirmed classes for each admission. Late counts as present.
+                            Excused classes are excluded. N/A means there are no counted classes.</p>
+                        <table class="table table-sm">
+                            <thead><tr><th>Class start</th><th>Class</th><th>Admission</th><th>Student</th><th>Mark</th><th>Rate</th></tr></thead>
+                            <tbody>
+                                <tr t-foreach="rows" t-as="line">
+                                    <td><span t-field="line.start"/></td>
+                                    <td><span t-field="line.register_id.booking_id"/></td>
+                                    <td><span t-field="line.reference"/></td>
+                                    <td><span t-field="line.name"/></td>
+                                    <td><span t-field="line.mark"/></td>
+                                    <td><span t-field="line.rate"/></td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </t>
+            </t>
+        </t>
+    </template>
+</odoo>

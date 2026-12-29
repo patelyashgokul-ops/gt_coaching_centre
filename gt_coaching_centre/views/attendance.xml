@@ -1,0 +1,113 @@
+<odoo>
+    <record id="attendance_sessions" model="ir.ui.view">
+        <field name="name">gt.coaching.booking.attendance</field>
+        <field name="model">gt.coaching.booking</field>
+        <field name="priority">90</field>
+        <field name="arch" type="xml">
+            <list create="0" edit="0" delete="0" default_order="start desc">
+                <field name="start"/><field name="batch_id"/><field name="subject_id"/><field name="room_id"/>
+                <button name="action_attendance" type="object" string="Open register" class="btn-primary"/>
+            </list>
+        </field>
+    </record>
+    <record id="register_form" model="ir.ui.view">
+        <field name="name">coaching.register.form</field>
+        <field name="model">coaching.register</field>
+        <field name="arch" type="xml">
+            <form create="0" delete="0" duplicate="0">
+                <header>
+                    <button name="action_confirm" string="Confirm" type="object" class="btn-primary" invisible="state != 'draft'" groups="gt_coaching_centre.faculty"/>
+                    <field name="state" widget="statusbar" readonly="1"/>
+                </header>
+                <sheet>
+                    <group>
+                        <field name="booking_id" readonly="1"/><field name="start"/>
+                        <field name="confirmed_by" invisible="state == 'draft'"/><field name="confirmed_at" invisible="state == 'draft'"/>
+                    </group>
+                    <div invisible="state != 'draft'" groups="gt_coaching_centre.faculty">
+                        <strong>Fill blank marks</strong>
+                        <button type="object" name="action_fill" context="{'bulk_mark':'present'}" string="Present" class="btn-secondary"/>
+                        <button type="object" name="action_fill" context="{'bulk_mark':'absent'}" string="Absent" class="btn-secondary"/>
+                        <button type="object" name="action_fill" context="{'bulk_mark':'late'}" string="Late" class="btn-secondary"/>
+                        <button type="object" name="action_fill" context="{'bulk_mark':'excused'}" string="Excused" class="btn-secondary"/>
+                    </div>
+                    <field name="line_ids" readonly="state != 'draft'">
+                        <list editable="bottom" create="0" delete="0">
+                            <field name="reference" readonly="1"/><field name="name" readonly="1"/><field name="mark"/>
+                        </list>
+                    </field>
+                </sheet>
+            </form>
+        </field>
+    </record>
+    <record id="register_list" model="ir.ui.view">
+        <field name="name">coaching.register.list</field>
+        <field name="model">coaching.register</field>
+        <field name="arch" type="xml">
+            <list create="0" delete="0">
+                <field name="start"/><field name="booking_id"/><field name="state"/><field name="confirmed_by"/>
+            </list>
+        </field>
+    </record>
+    <record id="attendance_list" model="ir.ui.view">
+        <field name="name">coaching.attendance.list</field>
+        <field name="model">coaching.attendance</field>
+        <field name="arch" type="xml">
+            <list create="0" edit="0" delete="0">
+                <field name="start"/><field name="batch_id"/><field name="reference"/><field name="name"/>
+                <field name="mark"/><field name="rate"/>
+                <button type="object" name="action_correct" string="Correct" groups="gt_coaching_centre.manager"/>
+            </list>
+        </field>
+    </record>
+    <record id="attendance_correction" model="ir.ui.view">
+        <field name="name">coaching.attendance.correction.form</field>
+        <field name="model">coaching.attendance.correction</field>
+        <field name="arch" type="xml">
+            <form>
+                <group><field name="line_id"/><field name="mark"/><field name="reason"/></group>
+                <footer><button type="object" name="action_apply" string="Apply correction" class="btn-primary"/><button string="Cancel" special="cancel"/></footer>
+            </form>
+        </field>
+    </record>
+    <record id="attendance_log" model="ir.ui.view">
+        <field name="name">coaching.attendance.event.list</field>
+        <field name="model">coaching.attendance.event</field>
+        <field name="arch" type="xml">
+            <list create="0" edit="0" delete="0">
+                <field name="create_date"/><field name="actor_id"/><field name="register_id"/><field name="line_id"/>
+                <field name="before"/><field name="after"/><field name="reason"/>
+            </list>
+        </field>
+    </record>
+    <menuitem id="menu_attendance" name="Attendance" parent="menu_root" sequence="40"/>
+    <record id="action_att_mark" model="ir.actions.act_window">
+        <field name="name">Mark Attendance</field>
+        <field name="res_model">gt.coaching.booking</field>
+        <field name="view_mode">list</field>
+        <field name="view_id" ref="attendance_sessions"/>
+        <field name="domain">[('kind','=','class'),('state','=','scheduled'),('faculty_id.user_id','=',uid)]</field>
+    </record>
+    <menuitem id="menu_att_mark" parent="menu_attendance" action="action_att_mark" sequence="10" groups="gt_coaching_centre.faculty"/>
+    <record id="action_att_registers" model="ir.actions.act_window">
+        <field name="name">Registers</field>
+        <field name="res_model">coaching.register</field>
+        <field name="view_mode">list,form</field>
+        
+    </record>
+    <menuitem id="menu_att_registers" parent="menu_attendance" action="action_att_registers" sequence="20"/>
+    <record id="action_att_history" model="ir.actions.act_window">
+        <field name="name">Attendance History</field>
+        <field name="res_model">coaching.attendance</field>
+        <field name="view_mode">list</field>
+        <field name="domain">[('register_id.state','=','confirmed'),('register_id.booking_id.state','=','scheduled')]</field>
+    </record>
+    <menuitem id="menu_att_history" parent="menu_attendance" action="action_att_history" sequence="30"/>
+    <record id="action_att_corrections" model="ir.actions.act_window">
+        <field name="name">Correction History</field>
+        <field name="res_model">coaching.attendance.event</field>
+        <field name="view_mode">list</field>
+        
+    </record>
+    <menuitem id="menu_att_corrections" parent="menu_attendance" action="action_att_corrections" sequence="40" groups="gt_coaching_centre.manager"/>
+</odoo>
