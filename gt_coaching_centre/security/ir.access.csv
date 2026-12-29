@@ -32,3 +32,9 @@ settings_manager,settings manager,gt.coaching.settings,gt_coaching_centre.manage
 settings_admin,settings admin,gt.coaching.settings,gt_coaching_centre.admin,ru,
 role_assignment_admin,Coaching roles,gt.coaching.role.assignment,gt_coaching_centre.admin,crud,
 sequence_company,Coaching sequences by company,ir.sequence,,crud,"['|', ('code', 'not in', ['gt.coaching.student', 'gt.coaching.admission']), ('company_id', 'in', company_ids)]"
+student_company,Student company boundary,coaching.student,,crud,"[('company_id', 'in', company_ids)]"
+student_manager,Student manager,coaching.student,gt_coaching_centre.manager,cru,
+student_receptionist,Student receptionist,coaching.student,gt_coaching_centre.receptionist,cru,
+document_company,Student document company boundary,coaching.student.document,,crud,"[('student_id.company_id', 'in', company_ids)]"
+document_manager,Student document manager,coaching.student.document,gt_coaching_centre.manager,cru,
+document_receptionist,Student document receptionist,coaching.student.document,gt_coaching_centre.receptionist,cru,

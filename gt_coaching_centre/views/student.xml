@@ -1,0 +1,101 @@
+<odoo>
+    <record id="view_student_list" model="ir.ui.view">
+        <field name="name">coaching.student.list</field>
+        <field name="model">coaching.student</field>
+        <field name="arch" type="xml">
+            <list delete="0" duplicate="0">
+                <field name="code"/>
+                <field name="name"/>
+                <field name="phone" widget="phone"/>
+                <field name="email" widget="email" optional="show"/>
+                <field name="guardian_name" optional="hide"/>
+                <field name="company_id" groups="base.group_multi_company"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_student_search" model="ir.ui.view">
+        <field name="name">coaching.student.search</field>
+        <field name="model">coaching.student</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="name" string="Student" filter_domain="['|', ('name', 'ilike', self), ('code', 'ilike', self)]"/>
+                <field name="phone" filter_domain="['|', ('phone', 'ilike', self), ('guardian_phone', 'ilike', self)]"/>
+                <field name="email"/>
+                <field name="partner_id"/>
+                <filter name="archived" string="Archived" domain="[('active', '=', False)]"/>
+            </search>
+        </field>
+    </record>
+
+    <record id="view_student_form" model="ir.ui.view">
+        <field name="name">coaching.student.form</field>
+        <field name="model">coaching.student</field>
+        <field name="arch" type="xml">
+            <form delete="0" duplicate="0">
+                <div class="alert alert-warning mb-0" role="alert" invisible="not duplicate_warning">
+                    <field name="duplicate_warning" nolabel="1"/>
+                </div>
+                <sheet>
+                    <field name="active" invisible="1"/>
+                    <widget name="web_ribbon" title="Archived" bg_color="text-bg-danger" invisible="active"/>
+                    <field name="photo" widget="image" class="oe_avatar"/>
+                    <div class="oe_title">
+                        <field name="code" invisible="not id"/>
+                        <h1><field name="name" placeholder="Student name"/></h1>
+                    </div>
+                    <group>
+                        <group string="Contact">
+                            <field name="phone" widget="phone"/>
+                            <field name="email" widget="email"/>
+                            <field name="company_id" readonly="id"/>
+                            <field name="partner_id" options="{'no_create': True, 'no_open': True}"
+                                   domain="[('is_company', '=', False), ('type', '=', 'contact'), ('company_id', 'in', [False, company_id])]"/>
+                        </group>
+                        <group string="Guardian">
+                            <field name="guardian_name"/>
+                            <field name="guardian_relationship"/>
+                            <field name="guardian_phone" widget="phone"/>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page name="details" string="Education and emergency contact">
+                            <group>
+                                <group string="Education">
+                                    <field name="education" nolabel="1" placeholder="School, qualifications and current studies"/>
+                                </group>
+                                <group string="Emergency contact">
+                                    <field name="emergency_name"/>
+                                    <field name="emergency_phone" widget="phone"/>
+                                </group>
+                            </group>
+                        </page>
+                        <page name="documents" string="Private documents">
+                            <field name="document_ids">
+                                <list editable="bottom" delete="0">
+                                    <field name="name"/>
+                                    <field name="file" widget="binary"/>
+                                </list>
+                            </field>
+                        </page>
+                    </notebook>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_students" model="ir.actions.act_window">
+        <field name="name">All Students</field>
+        <field name="res_model">coaching.student</field>
+        <field name="view_mode">list,form</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Create a student profile</p>
+            <p>Check for an existing student before registering a new one. Enter a phone number, guardian phone or email.</p>
+        </field>
+    </record>
+    <menuitem id="menu_students" name="Students" parent="menu_root" sequence="20"
+              groups="gt_coaching_centre.manager,gt_coaching_centre.receptionist"/>
+    <menuitem id="menu_all_students" parent="menu_students" action="action_students" sequence="10"
+              groups="gt_coaching_centre.manager,gt_coaching_centre.receptionist"/>
+</odoo>
+
