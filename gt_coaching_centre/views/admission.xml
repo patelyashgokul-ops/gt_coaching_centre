@@ -1,0 +1,147 @@
+<odoo>
+    <record id="view_admission_list" model="ir.ui.view">
+        <field name="name">coaching.admission.list</field>
+        <field name="model">coaching.admission</field>
+        <field name="arch" type="xml">
+            <list delete="0" duplicate="0">
+                <field name="name"/>
+                <field name="student_id"/>
+                <field name="course_id"/>
+                <field name="batch_id"/>
+                <field name="confirmed_at"/>
+                <field name="currency_id" column_invisible="True"/>
+                <field name="agreed_fee"/>
+                <field name="state" widget="badge" decoration-success="state == 'active'"/>
+                <field name="company_id" groups="base.group_multi_company"/>
+            </list>
+        </field>
+    </record>
+    <record id="view_admission_form" model="ir.ui.view">
+        <field name="name">coaching.admission.form</field>
+        <field name="model">coaching.admission</field>
+        <field name="arch" type="xml">
+            <form delete="0" duplicate="0">
+                <header>
+                    <button name="action_confirm" type="object" string="Confirm admission" class="btn-primary"
+                            groups="gt_coaching_centre.manager" invisible="state != 'draft'"/>
+                    <button name="action_close_dialog" type="object" string="Complete or cancel"
+                            groups="gt_coaching_centre.manager" invisible="not id or state not in ['draft','active']"/>
+                    <field name="state" widget="statusbar"/>
+                </header>
+                <sheet>
+                    <h1 invisible="not id"><field name="name"/></h1>
+                    <group>
+                        <group string="Student and course">
+                            <field name="company_id" readonly="id"/>
+                            <field name="handoff_id" readonly="1" options="{'no_open': True}"/>
+                            <field name="student_id" readonly="state != 'draft'" options="{'no_create': True}"/>
+                            <field name="course_id" readonly="state != 'draft' or handoff_id" options="{'no_create': True}"/>
+                            <field name="batch_id" readonly="state != 'draft'" domain="[('course_id','=',course_id),('company_id','=',company_id)]" options="{'no_create': True}"/>
+                            <field name="currency_id" invisible="1"/>
+                            <field name="agreed_fee" readonly="state != 'draft'"/>
+                        </group>
+                        <group string="Admission dates">
+                            <field name="confirmed_at"/>
+                            <field name="closed_at"/>
+                            <field name="reason" invisible="not closed_at"/>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page name="history" string="Admission history">
+                            <field name="event_ids">
+                                <list create="0" delete="0" edit="0">
+                                    <field name="create_date" string="Recorded"/>
+                                    <field name="actor_id"/>
+                                    <field name="description"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page name="periods" string="Batch history" groups="gt_coaching_centre.manager">
+                            <field name="membership_ids">
+                                <list create="0" delete="0" edit="0">
+                                    <field name="batch_id"/>
+                                    <field name="start"/>
+                                    <field name="end"/>
+                                </list>
+                            </field>
+                        </page>
+                    </notebook>
+                </sheet>
+            </form>
+        </field>
+    </record>
+    <record id="view_admission_close" model="ir.ui.view">
+        <field name="name">coaching.admission.close.form</field>
+        <field name="model">coaching.admission.close</field>
+        <field name="arch" type="xml">
+            <form>
+                <group>
+                    <field name="admission_id"/>
+                    <field name="outcome"/>
+                    <field name="reason"/>
+                </group>
+                <footer>
+                    <button name="action_apply" string="Apply" type="object" class="btn-primary"/>
+                    <button string="Discard" special="cancel"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+    <record id="view_handoff_list" model="ir.ui.view">
+        <field name="name">gt.coaching.handoff.list</field>
+        <field name="model">gt.coaching.handoff</field>
+        <field name="arch" type="xml">
+            <list create="0" delete="0" edit="0">
+                <field name="name"/>
+                <field name="phone"/>
+                <field name="course_id"/>
+                <field name="attended_at"/>
+                <field name="company_id" groups="base.group_multi_company"/>
+                <button name="action_draft" type="object" string="Open admission" class="btn-primary"/>
+            </list>
+        </field>
+    </record>
+    <record id="action_admissions" model="ir.actions.act_window">
+        <field name="name">All Admissions</field>
+        <field name="res_model">coaching.admission</field>
+        <field name="view_mode">list,form</field>
+    </record>
+    <record id="action_handoffs" model="ir.actions.act_window">
+        <field name="name">Admission Handoffs</field>
+        <field name="res_model">gt.coaching.handoff</field>
+        <field name="view_mode">list</field>
+    </record>
+    <menuitem id="menu_admissions" name="Admissions" parent="menu_root" sequence="25"/>
+    <menuitem id="menu_all_admissions" parent="menu_admissions" action="action_admissions" sequence="10"/>
+    <menuitem id="menu_handoffs" parent="menu_admissions" action="action_handoffs" sequence="20"/>
+    <record id="student_admission_button" model="ir.ui.view">
+        <field name="name">coaching.student.admissions</field>
+        <field name="model">coaching.student</field>
+        <field name="inherit_id" ref="view_student_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//sheet/field[1]" position="before">
+                <div class="oe_button_box" name="button_box">
+                    <button name="action_admissions" type="object" class="oe_stat_button" icon="fa-graduation-cap"
+                            groups="gt_coaching_centre.manager,gt_coaching_centre.receptionist">
+                        <field name="admission_count" widget="statinfo" string="Admissions"/>
+                    </button>
+                </div>
+            </xpath>
+        </field>
+    </record>
+    <record id="batch_admission_button" model="ir.ui.view">
+        <field name="name">gt.coaching.batch.admissions</field>
+        <field name="model">gt.coaching.batch</field>
+        <field name="inherit_id" ref="view_batch_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//sheet/widget[1]" position="before">
+                <div class="oe_button_box" name="button_box">
+                    <button name="action_admissions" type="object" class="oe_stat_button" icon="fa-graduation-cap"
+                            groups="gt_coaching_centre.manager,gt_coaching_centre.receptionist">
+                        <field name="admission_count" widget="statinfo" string="Admissions"/>
+                    </button>
+                </div>
+            </xpath>
+        </field>
+    </record>
+</odoo>

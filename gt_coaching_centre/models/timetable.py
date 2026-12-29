@@ -157,7 +157,8 @@ class Membership(models.Model):
     def _validate_schedule(self):
         for period in self:
             if (not period.batch_id.active or not period.student_id.active or period.start > fields.Datetime.now()
-                    or (period.end and (period.end <= period.start or period.end > fields.Datetime.now()))):
+                    or (period.end and (period.end < period.start or period.end > fields.Datetime.now()
+                                     or (period.end == period.start and not period.admission_id)))):
                 raise ValidationError(self.env._("Use an active batch and student with a valid membership period."))
             domain = [("id", "!=", period.id), ("student_id", "=", period.student_id.id),
                       ("batch_id.course_id", "=", period.batch_id.course_id.id),

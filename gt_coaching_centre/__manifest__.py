@@ -1,6 +1,6 @@
 {
     "name": "Coaching Centre Management System",
-    "version": "20.0.1.0.4",
+    "version": "20.0.1.0.5",
     "category": "Education",
     "summary": "Coaching centre administration",
     "author": "Golok Technology",
@@ -19,10 +19,12 @@
         "views/student.xml",
         "views/timetable.xml",
         "views/enquiry.xml",
+        "views/admission.xml",
     ],
     "application": True,
     "installable": True,
 }
+
 
 
 

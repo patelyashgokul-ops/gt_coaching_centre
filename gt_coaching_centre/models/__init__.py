@@ -4,3 +4,4 @@ from . import role
 from . import student
 from . import timetable
 from . import enquiry
+from . import admission

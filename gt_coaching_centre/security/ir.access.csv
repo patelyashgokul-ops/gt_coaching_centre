@@ -69,3 +69,14 @@ event_counselor,Assigned history,gt.coaching.enquiry.event,gt_coaching_centre.co
 demo_company,Demo company,gt.coaching.demo,,crud,"[('enquiry_id.company_id', 'in', company_ids)]"
 demo_manager,Manage demos,gt.coaching.demo,gt_coaching_centre.manager,cru,
 demo_counselor,Assigned demos,gt.coaching.demo,gt_coaching_centre.counselor,cru,"[('enquiry_id.counselor_id', '=', user.id)]"
+batch_reception,Batch lookup,gt.coaching.batch,gt_coaching_centre.receptionist,r,
+handoff_company,Handoffs by company,gt.coaching.handoff,,crud,"[('company_id','in',company_ids)]"
+handoff_manager,Manager handoff,gt.coaching.handoff,gt_coaching_centre.manager,r,
+handoff_reception,Reception handoff,gt.coaching.handoff,gt_coaching_centre.receptionist,r,
+admission_company,Admission company,coaching.admission,,crud,"[('company_id','in',company_ids)]"
+admission_manager,Manager admissions,coaching.admission,gt_coaching_centre.manager,cru,
+admission_reception,Reception drafts,coaching.admission,gt_coaching_centre.receptionist,cru,
+admission_event_company,Admission history company,coaching.admission.event,,crud,"[('admission_id.company_id','in',company_ids)]"
+admission_event_manager,Manager history,coaching.admission.event,gt_coaching_centre.manager,r,
+admission_event_reception,Reception history,coaching.admission.event,gt_coaching_centre.receptionist,r,
+admission_close_manager,Close admission,coaching.admission.close,gt_coaching_centre.manager,crud,

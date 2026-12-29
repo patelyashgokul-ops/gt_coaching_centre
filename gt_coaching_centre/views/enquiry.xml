@@ -140,8 +140,11 @@
                         <field name="feedback"/>
                     </list>
                 </field>
-                <p>This review does not create an admission or reserve a seat.</p>
-                <footer><button string="Close" special="cancel"/></footer>
+                <p>Send the enquiry to reception or use the attended demo form to include its outcome. Only confirmation reserves a seat.</p>
+                <footer>
+                    <button name="action_handoff" type="object" string="Send to reception" class="btn-primary"/>
+                    <button string="Close" special="cancel"/>
+                </footer>
             </form>
         </field>
     </record>
@@ -180,6 +183,7 @@
                 <sheet>
                     <group>
                         <group string="Demo">
+                            <button name="action_handoff" type="object" string="Send to reception" invisible="state != 'attended'"/>
                             <field name="enquiry_id" readonly="id" options="{'no_create': True}"
                                    domain="[('stage','not in',['lost','converted'])]"/>
                             <field name="company_id" invisible="1"/>

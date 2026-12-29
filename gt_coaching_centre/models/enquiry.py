@@ -159,6 +159,14 @@ class Enquiry(models.Model):
                 "res_model": "gt.coaching.demo", "views": [(False, "form")],
                 "context": {"default_enquiry_id": self.id}}
 
+    def _mark_converted(self, number):
+        self.ensure_one()
+        self.check_access("write")
+        if self.stage != "interested":
+            raise ValidationError(self.env._("Only an interested enquiry can be converted."))
+        super().write({"stage": "converted", "followup_at": False})
+        self._log_event(self.env._("Admission %s confirmed.", number))
+
     def action_review_conversion(self):
         self.ensure_one()
         self.check_access("read")
