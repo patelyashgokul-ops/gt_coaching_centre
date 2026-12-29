@@ -1,0 +1,38 @@
+<odoo>
+    <record id="print_results" model="ir.actions.report">
+        <field name="name">Published Test Results</field>
+        <field name="model">coaching.result</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">gt_coaching_centre.published_results</field>
+        <field name="binding_model_id" ref="model_coaching_result"/>
+        <field name="group_ids" eval="[Command.set([ref('exam'), ref('manager'), ref('faculty')])]"/>
+    </record>
+    <template id="published_results">
+        <t t-call="web.html_container">
+            <t t-foreach="docs.grouped('exam_id').items()" t-as="pair">
+                <t t-set="o" t-value="pair[0]"/>
+                <t t-call="web.external_layout">
+                    <div class="page">
+                        <h2>Published results · <span t-field="o.name"/></h2>
+                        <p><span t-field="o.course_id"/> · <span t-field="o.batch_id"/> · <span t-field="o.subject_id"/></p>
+                        <p>Test date <span t-field="o.start"/> · Published <span t-field="o.published_at"/></p>
+                        <p>Maximum <span t-field="o.maximum"/> · Pass mark <span t-field="o.threshold"/></p>
+                        <table class="table table-sm">
+                            <thead><tr><th>Admission</th><th>Student</th><th>Marks</th><th>Percentage</th><th>Result</th></tr></thead>
+                            <tbody>
+                                <tr t-foreach="pair[1]" t-as="line">
+                                    <td><span t-field="line.reference"/></td>
+                                    <td><span t-field="line.name"/></td>
+                                    <td><span t-field="line.entry"/></td>
+                                    <td><span t-field="line.rate"/></td>
+                                    <td><span t-field="line.outcome"/></td>
+                                </tr>
+                            </tbody>
+                        </table>
+                        <p>A indicates absence. Absent students have no percentage.</p>
+                    </div>
+                </t>
+            </t>
+        </t>
+    </template>
+</odoo>
