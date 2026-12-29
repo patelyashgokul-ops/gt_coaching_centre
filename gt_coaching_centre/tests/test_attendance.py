@@ -50,14 +50,17 @@ class TestAttendance(TransactionCase):
         self.assertEqual(len(register.line_ids), 2)
         with Form(register) as form:
             with form.line_ids.edit(0) as line:
+                chosen = line.name
                 line.mark = "late"
         with self.assertRaises(ValidationError):
             register.action_confirm()
         register.with_context(bulk_mark="absent").action_fill()
-        self.assertEqual(register.line_ids.mapped("mark"), ["late", "absent"])
+        chosen_line = register.line_ids.filtered(lambda line: line.name == chosen)
+        other_line = register.line_ids - chosen_line
+        self.assertEqual((chosen_line.mark, other_line.mark), ("late", "absent"))
         self.assertEqual(register.line_ids.mapped("rate"), ["N/A", "N/A"])
         register.action_confirm()
-        self.assertEqual(register.line_ids.mapped("rate"), ["100.00%", "0.00%"])
+        self.assertEqual((chosen_line.rate, other_line.rate), ("100.00%", "0.00%"))
         self.assertEqual(register.confirmed_by, self.teacher)
 
     def test_eligibility_and_frozen_roster(self):

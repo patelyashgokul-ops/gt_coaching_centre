@@ -113,7 +113,7 @@ class Attendance(models.Model):
     admission_id = fields.Many2one("coaching.admission", required=True, ondelete="restrict", index=True,
                                     groups="gt_coaching_centre.manager")
     name = fields.Char(string="Student", required=True)
-    reference = fields.Char(string="Admission number", required=True)
+    reference = fields.Char(string="Admission number", required=True, index=True)
     mark = fields.Selection(MARKS)
     rate = fields.Char(compute="_rate", string="Attendance (visible classes)")
     _one_student = models.Constraint("UNIQUE(register_id, admission_id)", "Duplicate attendance for this admission.")
@@ -126,10 +126,12 @@ class Attendance(models.Model):
             ("register_id.state", "=", "confirmed"), ("register_id.booking_id.state", "=", "scheduled"),
             ("mark", "in", ["present", "late", "absent"]),
         ]).sudo().grouped("admission_id")
+        rates = {
+            admission: f"{100 * sum(r.mark != 'absent' for r in rows) / len(rows):.2f}%"
+            for admission, rows in groups.items()
+        }
         for line in self:
-            rows = groups.get(line.sudo().admission_id)
-            line.rate = (f"{100 * sum(r.mark != 'absent' for r in rows) / len(rows):.2f}%"
-                         if rows else self.env._("N/A"))
+            line.rate = rates.get(line.sudo().admission_id, self.env._("N/A"))
 
     def write(self, vals):
         self.check_access("write")
