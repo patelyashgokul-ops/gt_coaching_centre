@@ -1,4 +1,5 @@
 from datetime import timedelta
+from uuid import uuid4
 
 from odoo import Command, fields
 from odoo.exceptions import AccessError, UserError, ValidationError
@@ -8,7 +9,7 @@ from odoo.tests.common import TransactionCase, new_test_user
 
 def setup_academy(env):
     """Create a fictional schedule in an isolated test transaction."""
-    company = env["res.company"].create({"name": "GPSC timetable test centre"})
+    company = env["res.company"].create({"name": f"GPSC timetable test centre {uuid4().hex[:12]}"})
     users = [new_test_user(
         env, login=f"schedule_{company.id}_{key}", groups="gt_coaching_centre." + role,
         context={"no_reset_password": True}, company_id=company.id, company_ids=[Command.set(company.ids)],
@@ -175,3 +176,4 @@ class TestTimetable(TransactionCase):
         with self.assertRaises(ValidationError):
             self.slots.create([self.vals, dict(self.vals, kind="demo", batch_id=False)])
         self.assertFalse(self.slots.search_count([("room_id", "=", self.rooms[0].id)]))
+

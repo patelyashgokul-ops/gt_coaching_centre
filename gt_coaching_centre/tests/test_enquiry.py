@@ -204,3 +204,16 @@ class TestEnquiry(TransactionCase):
             self.model.env["gt.coaching.enquiry.event"].create({
                 "enquiry_id": self.lead.id, "actor_id": self.staff.uid, "summary": "Forged history",
             })
+
+    def test_source_configuration(self):
+        sources = self.staff["gt.coaching.source"]
+        self.assertEqual(set(sources.search([]).mapped("code")), {"VISIT", "CALL", "REF"})
+        new_source = sources.create({"name": "School fair", "code": "FAIR"})
+        enquiry = self.model.create(dict(self.values, source_id=new_source.id))
+        self.assertEqual(enquiry.source_id, new_source)
+        with self.assertRaises(AccessError):
+            enquiry.source_id.write({"name": "Edited"})
+        new_source.action_archive()
+        self.assertEqual(enquiry.source_id.name, "School fair")
+        with self.assertRaises(ValidationError):
+            self.model.create(dict(self.values, source_id=new_source.id))
