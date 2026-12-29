@@ -1,0 +1,35 @@
+<odoo>
+    <record id="print_transfers" model="ir.actions.report">
+        <field name="name">Transfer History</field>
+        <field name="model">coaching.transfer</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">gt_coaching_centre.transfer_history</field>
+        <field name="binding_model_id" ref="model_coaching_transfer"/>
+        <field name="group_ids" eval="[Command.set([ref('manager')])]"/>
+    </record>
+    <template id="transfer_history">
+        <t t-call="web.html_container">
+            <t t-foreach="docs.grouped('admission_id').items()" t-as="pair">
+                <t t-set="o" t-value="pair[0]"/>
+                <t t-call="web.external_layout">
+                    <div class="page">
+                        <h2>Transfer history · <span t-field="o.name"/></h2>
+                        <p><span t-field="o.student_id"/> · <span t-field="o.course_id"/></p>
+                        <table class="table table-sm">
+                            <thead><tr><th>Effective time</th><th>From batch</th><th>To batch</th><th>Manager</th><th>Reason</th></tr></thead>
+                            <tbody>
+                                <tr t-foreach="pair[1]" t-as="line">
+                                    <td><span t-field="line.effective_at"/></td>
+                                    <td><span t-field="line.source_batch_id"/></td>
+                                    <td><span t-field="line.destination_id"/></td>
+                                    <td><span t-field="line.actor_id"/></td>
+                                    <td><span t-field="line.reason"/></td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </t>
+            </t>
+        </t>
+    </template>
+</odoo>
