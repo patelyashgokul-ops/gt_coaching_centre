@@ -8,3 +8,4 @@ from . import admission
 from . import fees
 from . import attendance
 from . import exam
+from . import transfer

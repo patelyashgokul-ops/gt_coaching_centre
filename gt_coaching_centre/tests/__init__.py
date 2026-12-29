@@ -6,3 +6,4 @@ from . import test_admission
 from . import test_fees
 from . import test_attendance
 from . import test_exam
+from . import test_transfer

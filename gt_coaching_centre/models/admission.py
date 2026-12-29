@@ -221,6 +221,11 @@ class Admission(models.Model):
         super().write({"state": state, "reason": reason.strip(), "closed_at": now})
         self._event("%s · %s" % (state, reason.strip()))
 
+    def _set_transfer_batch(self, batch):
+        # The public write path stays draft-only. The transfer service holds the locks.
+        self.ensure_one()
+        return super().write({"batch_id": batch.id})
+
     def action_close_dialog(self):
         self._manager_lock()
         return {"type": "ir.actions.act_window", "name": self.env._("Close admission"),

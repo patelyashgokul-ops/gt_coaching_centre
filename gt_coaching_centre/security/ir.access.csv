@@ -115,3 +115,7 @@ result_faculty,Assigned marks,coaching.result,gt_coaching_centre.faculty,ru,"[('
 result_correct_manager,Published correction,coaching.result.correction,gt_coaching_centre.manager,crud,
 result_event_company,Result history companies,coaching.result.event,,crud,"[('result_id.company_id','in',company_ids)]"
 result_event_manager,Correction log,coaching.result.event,gt_coaching_centre.manager,r,
+transfer_company,Transfer companies,coaching.transfer,,crud,"[('company_id','in',company_ids)]"
+transfer_manager,Transfer history,coaching.transfer,gt_coaching_centre.manager,r,
+transfer_wizard_company,Transfer wizard companies,coaching.transfer.wizard,,crud,"[('admission_id.company_id','in',company_ids)]"
+transfer_wizard_manager,Transfer batch,coaching.transfer.wizard,gt_coaching_centre.manager,crud,
