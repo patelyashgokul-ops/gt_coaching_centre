@@ -189,6 +189,7 @@ class TestExam(TransactionCase):
         self.assertEqual(result.outcome, "pass")
         self.assertEqual(exam.state, "published")
         event = self.staff["coaching.result.event"].search([("result_id", "=", result.id)])
+        self.assertTrue(event.create_date)
         self.assertEqual((event.previous, event.replacement, event.reason, event.actor_id),
                          ("39", "40", wizard.reason, self.staff.user))
         with self.assertRaises(AccessError):

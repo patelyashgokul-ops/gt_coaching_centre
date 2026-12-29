@@ -148,6 +148,7 @@ class TestAttendance(TransactionCase):
         wizard.action_apply()
         self.assertEqual(line.rate, "100.00%")
         event = self.staff["coaching.attendance.event"].search([("line_id", "=", line.id)])
+        self.assertTrue(event.create_date)
         self.assertEqual((event.before, event.after, event.actor_id, event.reason),
                          ("excused", "late", self.staff.user, wizard.reason))
         with self.assertRaises(AccessError):

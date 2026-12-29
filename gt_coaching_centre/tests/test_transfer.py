@@ -147,6 +147,7 @@ class TestTransfer(TransactionCase):
             self.assertEqual((transfer.previous_id, transfer.current_id.start, self.origin.end),
                              (self.origin, clock.return_value, clock.return_value))
             self.assertFalse(transfer.current_id.end)
+            self.assertTrue(transfer.create_date)
             self.assertEqual(transfer.actor_id, self.staff.user)
             self.assertEqual(transfer.reason, "Evening schedule")
             self.assertEqual(len(self.admission.membership_ids), 2)

@@ -10,3 +10,4 @@ from . import test_transfer
 from . import test_progress
 from . import test_reports
 from . import test_dashboard
+from . import test_integrity
