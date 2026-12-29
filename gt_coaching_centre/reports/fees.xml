@@ -44,7 +44,7 @@
                     <div class="page">
                         <h2>Fee statement · <span t-field="o.name"/></h2>
                         <p><span t-field="o.student_name"/> · <span t-field="o.partner_id"/> · <span t-field="o.admission_state"/></p>
-                        <p>Currency <span t-field="o.currency_id.name"/> � As of <span t-out="printed"/></p>
+                        <p>Currency <span t-field="o.currency_id.name"/> · As of <span t-out="printed"/></p>
                         <p>Gross <span t-field="o.gross"/> · Approved discount <span t-if="o.approved_by" t-field="o.discount"/><span t-else="">0</span> · Net <span t-field="o.net"/></p>
                         <t t-set="lines" t-value="o.installment_ids"/>
                         <t t-call="gt_coaching_centre.installment_table"/>
