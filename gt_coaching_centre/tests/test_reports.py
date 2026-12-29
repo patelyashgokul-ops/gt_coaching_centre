@@ -108,13 +108,14 @@ class TestReports(TransactionCase):
 
     def test_reporting_views_and_aggregates(self):
         for key in ("enquiries", "admissions", "occupancy", "fees", "attendance", "performance", "transfers"):
-            action = self.staff.ref("gt_coaching_centre.analysis_" + key)
-            modes = action.view_mode.split(",")
-            self.assertEqual(action.view_ids.mapped("view_mode"), modes)
-            model = self.staff[action.res_model]
-            for view in action.view_ids:
-                self.assertTrue(model.get_view(view_id=view.view_id.id, view_type=view.view_mode)["arch"])
-            self.assertTrue(model.get_view(view_id=action.search_view_id.id, view_type="search")["arch"])
+            action = self.staff["ir.actions.actions"]._for_xml_id("gt_coaching_centre.analysis_" + key)
+            expected = ["list"] if key in ("fees", "occupancy") else ["list", "pivot", "graph"]
+            self.assertEqual([kind for _, kind in action["views"]], expected)
+            model = self.staff[action["res_model"]]
+            for view_id, kind in action["views"]:
+                self.assertTrue(model.get_view(view_id=view_id, view_type=kind)["arch"])
+            search = self.staff.ref("gt_coaching_centre.analysis_" + key + "_search")
+            self.assertTrue(model.get_view(view_id=search.id, view_type="search")["arch"])
         results = self.staff["coaching.result"]
         domain = [("exam_id.state", "=", "published"), ("outcome", "=", "pass")]
         self.assertEqual(results._read_group(domain, [], ["__count"])[0][0], 9)
