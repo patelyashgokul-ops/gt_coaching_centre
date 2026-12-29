@@ -135,8 +135,8 @@ class Dashboard(models.AbstractModel):
             if batch:
                 current.append(("id", "=", batch.id))
             running = env["gt.coaching.batch"].search(current)
-            card("batches", env._("Active batches"), running._name, current, "layer-group", len(running))
-            card("seats", env._("Free seats"), running._name, current, "chair", sum(running.mapped("available")),
+            card("batches", env._("Active batches"), running._name, current, "th-large", len(running))
+            card("seats", env._("Free seats"), running._name, current, "ticket", sum(running.mapped("available")),
                  "analysis_occupancy_list", False, env._("Across active batches"))
 
         # Leads and demo reservations are course-level. They have no assigned batch.
