@@ -8,3 +8,4 @@ from . import test_attendance
 from . import test_exam
 from . import test_transfer
 from . import test_progress
+from . import test_reports

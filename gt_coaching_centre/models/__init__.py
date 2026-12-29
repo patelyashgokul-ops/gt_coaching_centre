@@ -10,3 +10,4 @@ from . import attendance
 from . import exam
 from . import transfer
 from . import progress
+from . import reports
