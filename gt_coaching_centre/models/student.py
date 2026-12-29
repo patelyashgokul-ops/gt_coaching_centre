@@ -44,6 +44,11 @@ class Student(models.Model):
         "UNIQUE(company_id, partner_id)", "This contact already has a student profile in this company."
     )
 
+    @api.onchange("partner_id")
+    def _onchange_partner_id(self):
+        if self.partner_id and not self.name:
+            self.name = self.partner_id.name
+
     @api.depends("phone", "guardian_phone")
     def _compute_phone_keys(self):
         for student in self:
@@ -71,10 +76,12 @@ class Student(models.Model):
 
     @api.model_create_multi
     def create(self, vals_list):
-        self.check_access("create")
-        defaults = self.default_get(["company_id"])
+        self.browse().check_access("create")
+        defaults = self.default_get(["company_id", "name"])
         prepared = []
         for vals in vals_list:
+            if not (vals.get("name", defaults.get("name")) or "").strip():
+                raise ValidationError(self.env._("Enter the student's name."))
             if vals.get("code"):
                 raise ValidationError(self.env._("The student ID is assigned automatically."))
             company_id = vals.get("company_id", defaults.get("company_id"))
@@ -128,6 +135,13 @@ class StudentDocument(models.Model):
     company_id = fields.Many2one(related="student_id.company_id", store=True, index=True)
     name = fields.Char(string="Description", required=True)
     file = fields.Binary(string="Document", required=True, attachment=True, copy=False)
+
+    @api.model_create_multi
+    def create(self, vals_list):
+        for vals in vals_list:
+            if "company_id" in vals:
+                raise ValidationError(self.env._("The student determines the document company."))
+        return super().create(vals_list)
 
     @api.constrains("name", "file")
     def _check_document(self):

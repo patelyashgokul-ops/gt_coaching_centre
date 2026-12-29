@@ -55,7 +55,7 @@ class TestStudent(TransactionCase):
         self.assertFalse(self.partner.phone)
 
     def test_required_identity_and_sequence(self):
-        for vals in ({"name": "  ", "phone": "123"}, {"name": "Aryan"}, dict(self.values, code="STU/1")):
+        for vals in ({"phone": "5550123"}, {"name": "  ", "phone": "123"}, {"name": "Aryan"}, dict(self.values, code="STU/1")):
             with self.assertRaises(ValidationError):
                 self.reception.create(vals)
         first, second = self.reception.create([self.values, {"name": "Sibling", "email": "b@example.invalid"}])
@@ -114,6 +114,31 @@ class TestStudent(TransactionCase):
         sibling = outside.create(dict(self.values, company_id=self.other.id))
         self.assertFalse(sibling.duplicate_warning)
         self.assertEqual(sibling.company_id, self.other)
+
+    def test_photo_and_document_boundaries(self):
+        # Single pixel PNG fixture, passed in the Odoo 20 RPC binary format.
+        photo = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII="
+        student = self.reception.create(dict(self.values, photo=photo))
+        self.assertTrue(student.with_user(self.users["manager"]).photo)
+        attachment = self.env["ir.attachment"].search([
+            ("res_model", "=", student._name), ("res_id", "=", student.id), ("res_field", "=", "photo"),
+        ])
+        self.assertEqual(len(attachment), 1)
+        for role in ("outside", "faculty"):
+            user = self.users[role]
+            with self.assertRaises(AccessError):
+                self.env["ir.binary"].with_user(user)._find_record(
+                    res_model=student._name, res_id=student.id, field="photo")
+            with self.assertRaises(AccessError):
+                attachment.with_user(user).read(["raw"])
+            with self.assertRaises(AccessError):
+                self.env["coaching.student.document"].with_user(user).create({
+                    "name": "Unauthorized", "student_id": student.id, "file": self.payload,
+                })
+        with self.assertRaises(ValidationError):
+            self.reception.env["coaching.student.document"].create({
+                "name": "No file", "student_id": student.id,
+            })
 
     def test_private_documents(self):
         student = self.reception.create(dict(self.values, document_ids=[
