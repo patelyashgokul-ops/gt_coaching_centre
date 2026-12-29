@@ -23,7 +23,9 @@ export class CoachingDashboard extends Component {
             this.state.filters = { ...data.filters };
             this.props.updateActionState?.({ filters: { ...data.filters } });
         } catch (error) {
-            this.state.error = error.data?.message || error.message || "Unable to load the dashboard.";
+            this.state.error = error.data?.name === "odoo.exceptions.ValidationError"
+                ? error.data.message
+                : "Unable to load the dashboard. Check your connection and access, then retry.";
         } finally {
             this.state.loading = false;
         }
