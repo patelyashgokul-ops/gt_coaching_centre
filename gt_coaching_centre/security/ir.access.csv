@@ -55,3 +55,17 @@ booking_manager,Timetable manager,gt.coaching.booking,gt_coaching_centre.manager
 booking_faculty,Timetable faculty,gt.coaching.booking,gt_coaching_centre.faculty,r,"[('faculty_id.user_id', '=', user.id)]"
 membership_company,Membership History company boundary,gt.coaching.membership,,crud,"[('company_id', 'in', company_ids)]"
 membership_manager,Membership History manager,gt.coaching.membership,gt_coaching_centre.manager,r,
+source_company,Enquiry sources by company,gt.coaching.source,,crud,"[('company_id', 'in', company_ids)]"
+source_manager,Source maintenance,gt.coaching.source,gt_coaching_centre.manager,cru,
+source_counselor,Source lookup,gt.coaching.source,gt_coaching_centre.counselor,r,
+faculty_counselor,Demo faculty lookup,gt.coaching.faculty,gt_coaching_centre.counselor,r,
+room_counselor,Demo room lookup,gt.coaching.room,gt_coaching_centre.counselor,r,
+enquiry_company,Enquiry company,gt.coaching.enquiry,,crud,"[('company_id', 'in', company_ids)]"
+enquiry_manager,Manage enquiries,gt.coaching.enquiry,gt_coaching_centre.manager,cru,
+enquiry_counselor,Assigned enquiries,gt.coaching.enquiry,gt_coaching_centre.counselor,cru,"[('counselor_id', '=', user.id)]"
+event_company,History company,gt.coaching.enquiry.event,,crud,"[('enquiry_id.company_id', 'in', company_ids)]"
+event_manager,Manager history,gt.coaching.enquiry.event,gt_coaching_centre.manager,r,
+event_counselor,Assigned history,gt.coaching.enquiry.event,gt_coaching_centre.counselor,r,"[('enquiry_id.counselor_id', '=', user.id)]"
+demo_company,Demo company,gt.coaching.demo,,crud,"[('enquiry_id.company_id', 'in', company_ids)]"
+demo_manager,Manage demos,gt.coaching.demo,gt_coaching_centre.manager,cru,
+demo_counselor,Assigned demos,gt.coaching.demo,gt_coaching_centre.counselor,cru,"[('enquiry_id.counselor_id', '=', user.id)]"
