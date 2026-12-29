@@ -31,3 +31,29 @@ class TestStore(TransactionCase):
                     "subject": ["Coaching Centre Management System - Demo Request"],
                 })
         self.assertEqual(len(page.xpath("//a[normalize-space(.)='Request a Demo']")), 2)
+
+    def test_menu_action_views(self):
+        data = self.env["ir.model.data"].search([
+            ("module", "=", "gt_coaching_centre"), ("model", "=", "ir.ui.menu"),
+        ])
+        menus = self.env["ir.ui.menu"].browse(data.mapped("res_id"))
+        windows = set()
+        for menu in menus.filtered("action"):
+            with self.subTest(menu=menu.name):
+                action = menu.action
+                if action._name == "ir.actions.client":
+                    self.assertEqual(action.tag, "gt_coaching_centre.dashboard")
+                    continue
+                self.assertEqual(action._name, "ir.actions.act_window")
+                windows.add(action.id)
+                model = self.env[action.res_model]
+                self.assertTrue(action.views)
+                for view_id, kind in action.views:
+                    self.assertTrue(model.get_view(view_id=view_id, view_type=kind)["arch"])
+                if action.search_view_id:
+                    self.assertTrue(model.get_view(view_id=action.search_view_id.id, view_type="search")["arch"])
+        declared = self.env["ir.model.data"].search([
+            ("module", "=", "gt_coaching_centre"), ("model", "=", "ir.actions.act_window"),
+        ])
+        self.assertTrue(windows)
+        self.assertEqual(windows, set(declared.mapped("res_id")))

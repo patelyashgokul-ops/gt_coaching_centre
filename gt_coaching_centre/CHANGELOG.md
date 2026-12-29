@@ -1,5 +1,11 @@
 # Change log
 
+## 20.0.1.0.16 · Release candidate
+
+- Added a regression check for menu actions and their configured views. The previous build's business workflows and data model are unchanged.
+- This build includes 18 in-product views and report captures, the English staff guide and Gujarati setup instructions. See [installation and upgrades](README.md) before using it in a staging database.
+- For an existing 20.0 installation, retain the technical folder name `gt_coaching_centre`. Check a transferred admission, the original membership dates, a posted receipt and its remaining balance after updating. The optional sample academy belongs in a disposable database.
+
 ## 20.0.1.0.15
 
 - Added an English product page with a guided tour of the fictional academy.
