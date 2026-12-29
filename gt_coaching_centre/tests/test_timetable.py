@@ -149,3 +149,24 @@ class TestTimetable(TransactionCase):
             self.slots.sudo().create(dict(self.vals, room_id=room.id))
         with self.assertRaises(AccessError):
             room.with_user(self.staff.user).read(["name"])
+
+    def test_assignment_and_revalidation(self):
+        with self.assertRaises(ValidationError):
+            self.staff["gt.coaching.faculty"].create({
+                "name": "Wrong role", "code": "WR", "user_id": self.staff.uid,
+                "subject_ids": [Command.set(self.teachers[0].subject_ids.ids)],
+            })
+        self.batches[0].write({"faculty_ids": [Command.set(self.teachers[1].ids)]})
+        with self.assertRaises(ValidationError):
+            self.slots.create(self.vals)
+        self.batches[0].action_archive()
+        with self.assertRaises(ValidationError):
+            self.slots.create(dict(self.vals, faculty_id=self.teachers[1].id))
+        self.batches[0].action_unarchive()
+        with self.assertRaises(ValidationError):
+            self.windows[0].write({"end": self.windows[0].start})
+
+    def test_multi_create_rollback(self):
+        with self.assertRaises(ValidationError):
+            self.slots.create([self.vals, dict(self.vals, kind="demo", batch_id=False)])
+        self.assertFalse(self.slots.search_count([("room_id", "=", self.rooms[0].id)]))
