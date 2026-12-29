@@ -1,0 +1,537 @@
+<odoo>
+    <menuitem id="menu_reporting" name="Reporting" parent="menu_root" sequence="48"/>
+    <record id="analysis_enquiries_list" model="ir.ui.view">
+        <field name="name">gt.coaching.enquiry.analysis.list</field>
+        <field name="model">gt.coaching.enquiry</field>
+        <field name="priority">90</field>
+        <field name="arch" type="xml">
+            <list create="0" edit="0" delete="0" default_order="create_date desc, id desc">
+                <field name="create_date"/>
+                <field name="name"/>
+                <field name="course_id"/>
+                <field name="source_id"/>
+                <field name="counselor_id"/>
+                <field name="stage"/>
+                <field name="followup_at"/>
+                <field name="company_id" groups="base.group_multi_company"/>
+            </list>
+        </field>
+    </record>
+    <record id="analysis_enquiries_search" model="ir.ui.view">
+        <field name="name">gt.coaching.enquiry.analysis.search</field>
+        <field name="model">gt.coaching.enquiry</field>
+        <field name="priority">90</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="name"/>
+                <field name="course_id"/>
+                <field name="source_id"/>
+                <field name="counselor_id"/>
+                <field name="stage"/>
+                <field name="followup_at"/>
+                <field name="company_id"/>
+                <filter name="period" date="create_date" string="Created"/>
+                <separator/>
+                <filter name="by_course_id" string="Course" context="{'group_by':'course_id'}"/>
+                <filter name="by_stage" string="Stage" context="{'group_by':'stage'}"/>
+            </search>
+        </field>
+    </record>
+    <record id="analysis_enquiries_pivot" model="ir.ui.view">
+        <field name="name">gt.coaching.enquiry.analysis.pivot</field>
+        <field name="model">gt.coaching.enquiry</field>
+        <field name="priority">90</field>
+        <field name="arch" type="xml">
+            <pivot string="Enquiry Analysis">
+                <field name="course_id" type="row"/>
+                <field name="stage" type="col"/>
+            </pivot>
+        </field>
+    </record>
+    <record id="analysis_enquiries_graph" model="ir.ui.view">
+        <field name="name">gt.coaching.enquiry.analysis.graph</field>
+        <field name="model">gt.coaching.enquiry</field>
+        <field name="priority">90</field>
+        <field name="arch" type="xml">
+            <graph string="Enquiry Analysis" type="bar">
+                <field name="course_id"/>
+                <field name="stage"/>
+            </graph>
+        </field>
+    </record>
+    <record id="analysis_enquiries" model="ir.actions.act_window">
+        <field name="name">Enquiry Analysis</field>
+        <field name="res_model">gt.coaching.enquiry</field>
+        <field name="view_mode">list,pivot,graph</field>
+        <field name="search_view_id" ref="analysis_enquiries_search"/>
+    </record>
+    <record id="bind_enquiries_list" model="ir.actions.act_window.view">
+        <field name="act_window_id" ref="analysis_enquiries"/>
+        <field name="view_mode">list</field>
+        <field name="view_id" ref="analysis_enquiries_list"/>
+        <field name="sequence">1</field>
+    </record>
+    <record id="bind_enquiries_pivot" model="ir.actions.act_window.view">
+        <field name="act_window_id" ref="analysis_enquiries"/>
+        <field name="view_mode">pivot</field>
+        <field name="view_id" ref="analysis_enquiries_pivot"/>
+        <field name="sequence">2</field>
+    </record>
+    <record id="bind_enquiries_graph" model="ir.actions.act_window.view">
+        <field name="act_window_id" ref="analysis_enquiries"/>
+        <field name="view_mode">graph</field>
+        <field name="view_id" ref="analysis_enquiries_graph"/>
+        <field name="sequence">3</field>
+    </record>
+    <menuitem id="menu_analysis_enquiries" parent="menu_reporting" action="analysis_enquiries" sequence="10"
+              groups="gt_coaching_centre.manager,gt_coaching_centre.counselor"/>
+    <record id="analysis_admissions_list" model="ir.ui.view">
+        <field name="name">coaching.admission.analysis.list</field>
+        <field name="model">coaching.admission</field>
+        <field name="priority">90</field>
+        <field name="arch" type="xml">
+            <list create="0" edit="0" delete="0" default_order="confirmed_at desc, id desc">
+                <field name="name"/>
+                <field name="student_id"/>
+                <field name="course_id"/>
+                <field name="batch_id"/>
+                <field name="confirmed_at"/>
+                <field name="state"/>
+                <field name="company_id" groups="base.group_multi_company"/>
+            </list>
+        </field>
+    </record>
+    <record id="analysis_admissions_search" model="ir.ui.view">
+        <field name="name">coaching.admission.analysis.search</field>
+        <field name="model">coaching.admission</field>
+        <field name="priority">90</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="name"/>
+                <field name="student_id"/>
+                <field name="course_id"/>
+                <field name="batch_id"/>
+                <field name="confirmed_at"/>
+                <field name="state"/>
+                <field name="company_id"/>
+                <filter name="period" date="confirmed_at" string="Confirmation date"/>
+                <separator/>
+                <filter name="by_course_id" string="Course" context="{'group_by':'course_id'}"/>
+                <filter name="by_state" string="State" context="{'group_by':'state'}"/>
+            </search>
+        </field>
+    </record>
+    <record id="analysis_admissions_pivot" model="ir.ui.view">
+        <field name="name">coaching.admission.analysis.pivot</field>
+        <field name="model">coaching.admission</field>
+        <field name="priority">90</field>
+        <field name="arch" type="xml">
+            <pivot string="Admission Analysis">
+                <field name="course_id" type="row"/>
+                <field name="state" type="col"/>
+            </pivot>
+        </field>
+    </record>
+    <record id="analysis_admissions_graph" model="ir.ui.view">
+        <field name="name">coaching.admission.analysis.graph</field>
+        <field name="model">coaching.admission</field>
+        <field name="priority">90</field>
+        <field name="arch" type="xml">
+            <graph string="Admission Analysis" type="bar">
+                <field name="course_id"/>
+                <field name="state"/>
+            </graph>
+        </field>
+    </record>
+    <record id="analysis_admissions" model="ir.actions.act_window">
+        <field name="name">Admission Analysis</field>
+        <field name="res_model">coaching.admission</field>
+        <field name="view_mode">list,pivot,graph</field>
+        <field name="search_view_id" ref="analysis_admissions_search"/>
+    </record>
+    <record id="bind_admissions_list" model="ir.actions.act_window.view">
+        <field name="act_window_id" ref="analysis_admissions"/>
+        <field name="view_mode">list</field>
+        <field name="view_id" ref="analysis_admissions_list"/>
+        <field name="sequence">1</field>
+    </record>
+    <record id="bind_admissions_pivot" model="ir.actions.act_window.view">
+        <field name="act_window_id" ref="analysis_admissions"/>
+        <field name="view_mode">pivot</field>
+        <field name="view_id" ref="analysis_admissions_pivot"/>
+        <field name="sequence">2</field>
+    </record>
+    <record id="bind_admissions_graph" model="ir.actions.act_window.view">
+        <field name="act_window_id" ref="analysis_admissions"/>
+        <field name="view_mode">graph</field>
+        <field name="view_id" ref="analysis_admissions_graph"/>
+        <field name="sequence">3</field>
+    </record>
+    <menuitem id="menu_analysis_admissions" parent="menu_reporting" action="analysis_admissions" sequence="20"
+              groups="gt_coaching_centre.manager,gt_coaching_centre.receptionist"/>
+    <record id="analysis_occupancy_list" model="ir.ui.view">
+        <field name="name">gt.coaching.batch.analysis.list</field>
+        <field name="model">gt.coaching.batch</field>
+        <field name="priority">90</field>
+        <field name="arch" type="xml">
+            <list create="0" edit="0" delete="0" default_order="start_date desc, id desc">
+                <field name="name"/>
+                <field name="course_id"/>
+                <field name="start_date"/>
+                <field name="end_date"/>
+                <field name="capacity"/>
+                <field name="occupied"/>
+                <field name="available"/>
+                <field name="company_id" groups="base.group_multi_company"/>
+            </list>
+        </field>
+    </record>
+    <record id="analysis_occupancy_search" model="ir.ui.view">
+        <field name="name">gt.coaching.batch.analysis.search</field>
+        <field name="model">gt.coaching.batch</field>
+        <field name="priority">90</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="name"/>
+                <field name="course_id"/>
+                <field name="start_date"/>
+                <field name="end_date"/>
+                <field name="capacity"/>
+                <field name="company_id"/>
+                <filter name="period" date="start_date" string="Batch start"/>
+                <separator/>
+                <filter name="by_course_id" string="Course" context="{'group_by':'course_id'}"/>
+            </search>
+        </field>
+    </record>
+    <record id="analysis_occupancy" model="ir.actions.act_window">
+        <field name="name">Batch Occupancy</field>
+        <field name="res_model">gt.coaching.batch</field>
+        <field name="view_mode">list</field>
+        <field name="search_view_id" ref="analysis_occupancy_search"/>
+    </record>
+    <record id="bind_occupancy_list" model="ir.actions.act_window.view">
+        <field name="act_window_id" ref="analysis_occupancy"/>
+        <field name="view_mode">list</field>
+        <field name="view_id" ref="analysis_occupancy_list"/>
+        <field name="sequence">1</field>
+    </record>
+    <menuitem id="menu_analysis_occupancy" parent="menu_reporting" action="analysis_occupancy" sequence="30"
+              groups="gt_coaching_centre.manager"/>
+    <record id="analysis_fees_list" model="ir.ui.view">
+        <field name="name">coaching.installment.analysis.list</field>
+        <field name="model">coaching.installment</field>
+        <field name="priority">90</field>
+        <field name="arch" type="xml">
+            <list create="0" edit="0" delete="0" default_order="due_date desc, id desc">
+                <field name="plan_id"/>
+                <field name="student_name"/>
+                <field name="number"/>
+                <field name="due_date"/>
+                <field name="currency_id"/>
+                <field name="amount"/>
+                <field name="received"/>
+                <field name="credits"/>
+                <field name="unbilled"/>
+                <field name="outstanding"/>
+                <field name="overdue"/>
+                <field name="company_id" groups="base.group_multi_company"/>
+            </list>
+        </field>
+    </record>
+    <record id="analysis_fees_search" model="ir.ui.view">
+        <field name="name">coaching.installment.analysis.search</field>
+        <field name="model">coaching.installment</field>
+        <field name="priority">90</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="plan_id"/>
+                <field name="number"/>
+                <field name="due_date"/>
+                <field name="currency_id"/>
+                <field name="company_id"/>
+                <filter name="period" date="due_date" string="Due date"/>
+                <separator/>
+                <filter name="outstanding" string="Outstanding" domain="[('outstanding','&gt;',0)]"/>
+                <filter name="overdue" string="Overdue" domain="[('overdue','&gt;',0)]"/>
+                <separator/>
+                <filter name="by_plan_id" string="Plan" context="{'group_by':'plan_id'}"/>
+            </search>
+        </field>
+    </record>
+    <record id="analysis_fees" model="ir.actions.act_window">
+        <field name="name">Fee Analysis</field>
+        <field name="res_model">coaching.installment</field>
+        <field name="view_mode">list</field>
+        <field name="search_view_id" ref="analysis_fees_search"/>
+    </record>
+    <record id="bind_fees_list" model="ir.actions.act_window.view">
+        <field name="act_window_id" ref="analysis_fees"/>
+        <field name="view_mode">list</field>
+        <field name="view_id" ref="analysis_fees_list"/>
+        <field name="sequence">1</field>
+    </record>
+    <menuitem id="menu_analysis_fees" parent="menu_reporting" action="analysis_fees" sequence="40"
+              groups="gt_coaching_centre.manager,gt_coaching_centre.finance"/>
+    <record id="analysis_attendance_list" model="ir.ui.view">
+        <field name="name">coaching.attendance.analysis.list</field>
+        <field name="model">coaching.attendance</field>
+        <field name="priority">90</field>
+        <field name="arch" type="xml">
+            <list create="0" edit="0" delete="0" default_order="start desc, id desc">
+                <field name="start"/>
+                <field name="batch_id"/>
+                <field name="reference"/>
+                <field name="name"/>
+                <field name="mark"/>
+                <field name="rate"/>
+                <field name="company_id" groups="base.group_multi_company"/>
+            </list>
+        </field>
+    </record>
+    <record id="analysis_attendance_search" model="ir.ui.view">
+        <field name="name">coaching.attendance.analysis.search</field>
+        <field name="model">coaching.attendance</field>
+        <field name="priority">90</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="start"/>
+                <field name="batch_id"/>
+                <field name="reference"/>
+                <field name="name"/>
+                <field name="mark"/>
+                <field name="company_id"/>
+                <filter name="period" date="start" string="Date"/>
+                <separator/>
+                <filter name="by_batch_id" string="Batch" context="{'group_by':'batch_id'}"/>
+                <filter name="by_mark" string="Mark" context="{'group_by':'mark'}"/>
+            </search>
+        </field>
+    </record>
+    <record id="analysis_attendance_pivot" model="ir.ui.view">
+        <field name="name">coaching.attendance.analysis.pivot</field>
+        <field name="model">coaching.attendance</field>
+        <field name="priority">90</field>
+        <field name="arch" type="xml">
+            <pivot string="Attendance Analysis">
+                <field name="batch_id" type="row"/>
+                <field name="mark" type="col"/>
+            </pivot>
+        </field>
+    </record>
+    <record id="analysis_attendance_graph" model="ir.ui.view">
+        <field name="name">coaching.attendance.analysis.graph</field>
+        <field name="model">coaching.attendance</field>
+        <field name="priority">90</field>
+        <field name="arch" type="xml">
+            <graph string="Attendance Analysis" type="bar">
+                <field name="batch_id"/>
+                <field name="mark"/>
+            </graph>
+        </field>
+    </record>
+    <record id="analysis_attendance" model="ir.actions.act_window">
+        <field name="name">Attendance Analysis</field>
+        <field name="res_model">coaching.attendance</field>
+        <field name="view_mode">list,pivot,graph</field>
+        <field name="search_view_id" ref="analysis_attendance_search"/>
+        <field name="domain">[('register_id.state','=','confirmed'),('register_id.booking_id.state','=','scheduled')]</field>
+    </record>
+    <record id="bind_attendance_list" model="ir.actions.act_window.view">
+        <field name="act_window_id" ref="analysis_attendance"/>
+        <field name="view_mode">list</field>
+        <field name="view_id" ref="analysis_attendance_list"/>
+        <field name="sequence">1</field>
+    </record>
+    <record id="bind_attendance_pivot" model="ir.actions.act_window.view">
+        <field name="act_window_id" ref="analysis_attendance"/>
+        <field name="view_mode">pivot</field>
+        <field name="view_id" ref="analysis_attendance_pivot"/>
+        <field name="sequence">2</field>
+    </record>
+    <record id="bind_attendance_graph" model="ir.actions.act_window.view">
+        <field name="act_window_id" ref="analysis_attendance"/>
+        <field name="view_mode">graph</field>
+        <field name="view_id" ref="analysis_attendance_graph"/>
+        <field name="sequence">3</field>
+    </record>
+    <menuitem id="menu_analysis_attendance" parent="menu_reporting" action="analysis_attendance" sequence="50"
+              groups="gt_coaching_centre.manager,gt_coaching_centre.faculty"/>
+    <record id="analysis_performance_list" model="ir.ui.view">
+        <field name="name">coaching.result.analysis.list</field>
+        <field name="model">coaching.result</field>
+        <field name="priority">90</field>
+        <field name="arch" type="xml">
+            <list create="0" edit="0" delete="0" default_order="start desc, id desc">
+                <field name="start"/>
+                <field name="exam_id"/>
+                <field name="batch_id"/>
+                <field name="subject_id"/>
+                <field name="reference"/>
+                <field name="name"/>
+                <field name="entry"/>
+                <field name="maximum"/>
+                <field name="rate"/>
+                <field name="outcome"/>
+                <field name="company_id" groups="base.group_multi_company"/>
+            </list>
+        </field>
+    </record>
+    <record id="analysis_performance_search" model="ir.ui.view">
+        <field name="name">coaching.result.analysis.search</field>
+        <field name="model">coaching.result</field>
+        <field name="priority">90</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="start"/>
+                <field name="exam_id"/>
+                <field name="batch_id"/>
+                <field name="subject_id"/>
+                <field name="reference"/>
+                <field name="name"/>
+                <field name="entry"/>
+                <field name="outcome"/>
+                <field name="company_id"/>
+                <filter name="period" date="start" string="Date"/>
+                <separator/>
+                <filter name="by_subject_id" string="Subject" context="{'group_by':'subject_id'}"/>
+                <filter name="by_outcome" string="Outcome" context="{'group_by':'outcome'}"/>
+            </search>
+        </field>
+    </record>
+    <record id="analysis_performance_pivot" model="ir.ui.view">
+        <field name="name">coaching.result.analysis.pivot</field>
+        <field name="model">coaching.result</field>
+        <field name="priority">90</field>
+        <field name="arch" type="xml">
+            <pivot string="Test Performance">
+                <field name="subject_id" type="row"/>
+                <field name="outcome" type="col"/>
+            </pivot>
+        </field>
+    </record>
+    <record id="analysis_performance_graph" model="ir.ui.view">
+        <field name="name">coaching.result.analysis.graph</field>
+        <field name="model">coaching.result</field>
+        <field name="priority">90</field>
+        <field name="arch" type="xml">
+            <graph string="Test Performance" type="bar">
+                <field name="subject_id"/>
+                <field name="outcome"/>
+            </graph>
+        </field>
+    </record>
+    <record id="analysis_performance" model="ir.actions.act_window">
+        <field name="name">Test Performance</field>
+        <field name="res_model">coaching.result</field>
+        <field name="view_mode">list,pivot,graph</field>
+        <field name="search_view_id" ref="analysis_performance_search"/>
+        <field name="domain">[('exam_id.state','=','published')]</field>
+    </record>
+    <record id="bind_performance_list" model="ir.actions.act_window.view">
+        <field name="act_window_id" ref="analysis_performance"/>
+        <field name="view_mode">list</field>
+        <field name="view_id" ref="analysis_performance_list"/>
+        <field name="sequence">1</field>
+    </record>
+    <record id="bind_performance_pivot" model="ir.actions.act_window.view">
+        <field name="act_window_id" ref="analysis_performance"/>
+        <field name="view_mode">pivot</field>
+        <field name="view_id" ref="analysis_performance_pivot"/>
+        <field name="sequence">2</field>
+    </record>
+    <record id="bind_performance_graph" model="ir.actions.act_window.view">
+        <field name="act_window_id" ref="analysis_performance"/>
+        <field name="view_mode">graph</field>
+        <field name="view_id" ref="analysis_performance_graph"/>
+        <field name="sequence">3</field>
+    </record>
+    <menuitem id="menu_analysis_performance" parent="menu_reporting" action="analysis_performance" sequence="60"
+              groups="gt_coaching_centre.manager,gt_coaching_centre.faculty,gt_coaching_centre.exam"/>
+    <record id="analysis_transfers_list" model="ir.ui.view">
+        <field name="name">coaching.transfer.analysis.list</field>
+        <field name="model">coaching.transfer</field>
+        <field name="priority">90</field>
+        <field name="arch" type="xml">
+            <list create="0" edit="0" delete="0" default_order="effective_at desc, id desc">
+                <field name="effective_at"/>
+                <field name="admission_id"/>
+                <field name="student_id"/>
+                <field name="source_batch_id"/>
+                <field name="destination_id"/>
+                <field name="actor_id"/>
+                <field name="reason"/>
+                <field name="company_id" groups="base.group_multi_company"/>
+            </list>
+        </field>
+    </record>
+    <record id="analysis_transfers_search" model="ir.ui.view">
+        <field name="name">coaching.transfer.analysis.search</field>
+        <field name="model">coaching.transfer</field>
+        <field name="priority">90</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="effective_at"/>
+                <field name="admission_id"/>
+                <field name="student_id"/>
+                <field name="source_batch_id"/>
+                <field name="destination_id"/>
+                <field name="actor_id"/>
+                <field name="reason"/>
+                <field name="company_id"/>
+                <filter name="period" date="effective_at" string="Transfer date"/>
+                <separator/>
+                <filter name="by_source_batch_id" string="Source batch" context="{'group_by':'source_batch_id'}"/>
+                <filter name="by_destination_id" string="Destination" context="{'group_by':'destination_id'}"/>
+            </search>
+        </field>
+    </record>
+    <record id="analysis_transfers_pivot" model="ir.ui.view">
+        <field name="name">coaching.transfer.analysis.pivot</field>
+        <field name="model">coaching.transfer</field>
+        <field name="priority">90</field>
+        <field name="arch" type="xml">
+            <pivot string="Transfer Analysis">
+                <field name="source_batch_id" type="row"/>
+                <field name="destination_id" type="col"/>
+            </pivot>
+        </field>
+    </record>
+    <record id="analysis_transfers_graph" model="ir.ui.view">
+        <field name="name">coaching.transfer.analysis.graph</field>
+        <field name="model">coaching.transfer</field>
+        <field name="priority">90</field>
+        <field name="arch" type="xml">
+            <graph string="Transfer Analysis" type="bar">
+                <field name="source_batch_id"/>
+                <field name="destination_id"/>
+            </graph>
+        </field>
+    </record>
+    <record id="analysis_transfers" model="ir.actions.act_window">
+        <field name="name">Transfer Analysis</field>
+        <field name="res_model">coaching.transfer</field>
+        <field name="view_mode">list,pivot,graph</field>
+        <field name="search_view_id" ref="analysis_transfers_search"/>
+    </record>
+    <record id="bind_transfers_list" model="ir.actions.act_window.view">
+        <field name="act_window_id" ref="analysis_transfers"/>
+        <field name="view_mode">list</field>
+        <field name="view_id" ref="analysis_transfers_list"/>
+        <field name="sequence">1</field>
+    </record>
+    <record id="bind_transfers_pivot" model="ir.actions.act_window.view">
+        <field name="act_window_id" ref="analysis_transfers"/>
+        <field name="view_mode">pivot</field>
+        <field name="view_id" ref="analysis_transfers_pivot"/>
+        <field name="sequence">2</field>
+    </record>
+    <record id="bind_transfers_graph" model="ir.actions.act_window.view">
+        <field name="act_window_id" ref="analysis_transfers"/>
+        <field name="view_mode">graph</field>
+        <field name="view_id" ref="analysis_transfers_graph"/>
+        <field name="sequence">3</field>
+    </record>
+    <menuitem id="menu_analysis_transfers" parent="menu_reporting" action="analysis_transfers" sequence="70"
+              groups="gt_coaching_centre.manager"/>
+</odoo>

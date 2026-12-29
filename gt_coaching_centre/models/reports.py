@@ -20,6 +20,9 @@ class AdmissionExport(models.Model):
     _name = "coaching.admission"
     _inherit = ["coaching.admission", "coaching.report.export"]
 
+    # Counts remain comparable when several company currencies are enabled.
+    agreed_fee = fields.Monetary(aggregator=False)
+
 
 class StudentExport(models.Model):
     _name = "coaching.student"

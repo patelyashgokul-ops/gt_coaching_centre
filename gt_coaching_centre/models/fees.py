@@ -365,7 +365,7 @@ class StatementReport(models.AbstractModel):
     def _get_report_values(self, docids, data=None):
         docs = self.env["coaching.fee.plan"].browse(docids)
         docs.check_access("read")
-        return {"docs": docs, "doc_model": docs._name, "doc_ids": docs.ids}
+        return {"docs": docs, "doc_model": docs._name, "doc_ids": docs.ids, "printed": fields.Date.context_today(docs)}
 
 
 class OpenFeeReport(models.AbstractModel):
@@ -375,4 +375,4 @@ class OpenFeeReport(models.AbstractModel):
     def _get_report_values(self, docids, data=None):
         docs = self.env["coaching.installment"].browse(docids)
         docs.check_access("read")
-        return {"docs": docs, "doc_model": docs._name, "doc_ids": docs.ids}
+        return {"docs": docs, "doc_model": docs._name, "doc_ids": docs.ids, "printed": fields.Date.context_today(docs)}
