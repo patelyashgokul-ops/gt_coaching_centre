@@ -130,6 +130,15 @@ class Enquiry(models.Model):
             record._log_event(record._snapshot())
         return result
 
+    def action_complete_followup(self):
+        self.ensure_one()
+        self.check_access("write")
+        if not self.followup_at or self.stage in ("lost", "converted"):
+            raise ValidationError(self.env._("Select an open enquiry with a scheduled follow-up."))
+        scheduled = self.followup_at
+        self.write({"followup_at": False, "stage": "contacted" if self.stage == "new" else self.stage})
+        self._log_event(self.env._("Completed follow-up scheduled for %s UTC.", scheduled))
+
     def action_reopen(self):
         self.ensure_one()
         self.check_access("write")

@@ -170,3 +170,37 @@ class TestEnquiry(TransactionCase):
             with self.assertRaises(ValidationError):
                 demo.write({"state": "scheduled"})
         self.assertIn("Recorded outcome", " ".join(self.lead.history_ids.mapped("summary")))
+
+    def test_followup_queue_and_completion(self):
+        self.lead.write({"followup_at": fields.Datetime.now() - timedelta(hours=2)})
+        domain = [("followup_at", "!=", False), ("followup_at", "<=", "now"),
+                  ("stage", "not in", ["lost", "converted"])]
+        self.assertIn(self.lead, self.model.search(domain))
+        with self.assertRaises(AccessError):
+            self.lead.with_user(self.owners[1]).action_complete_followup()
+        self.lead.action_complete_followup()
+        self.assertNotIn(self.lead, self.model.search(domain))
+        self.assertEqual(self.lead.stage, "contacted")
+        self.assertIn("Completed follow-up", self.lead.history_ids[0].summary)
+        with self.assertRaises(ValidationError):
+            self.lead.action_complete_followup()
+
+    def test_future_outcome_and_link_protection(self):
+        start = fields.Datetime.now() + timedelta(days=3)
+        end = start + timedelta(hours=1)
+        self.staff["gt.coaching.availability"].create({
+            "faculty_id": self.teachers[0].id, "start": start, "end": end,
+        })
+        demo = self.demo.create(dict(self.slot, start=start, end=end))
+        with self.assertRaises(ValidationError):
+            demo.write({"state": "attended"})
+        with self.assertRaises(ValidationError):
+            demo.write({"booking_id": False})
+        with self.assertRaises(AccessError):
+            demo.unlink()
+        self.assertEqual(demo.state, "scheduled")
+        self.assertEqual(demo.sudo().booking_id.state, "scheduled")
+        with self.assertRaises(AccessError):
+            self.model.env["gt.coaching.enquiry.event"].create({
+                "enquiry_id": self.lead.id, "actor_id": self.staff.uid, "summary": "Forged history",
+            })

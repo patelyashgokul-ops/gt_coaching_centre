@@ -62,6 +62,8 @@
                 <header>
                     <button name="action_schedule_demo" type="object" string="Schedule demo"
                             class="btn-primary" invisible="not id or stage in ['lost', 'converted']"/>
+                    <button name="action_complete_followup" type="object" string="Complete follow-up"
+                            invisible="not id or not followup_at or stage in ['lost','converted']"/>
                     <button name="action_review_conversion" type="object" string="Review conversion"
                             invisible="stage != 'interested'"/>
                     <button name="action_reopen" type="object" string="Reopen" groups="gt_coaching_centre.manager"
