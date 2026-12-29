@@ -38,3 +38,20 @@ student_receptionist,Student receptionist,coaching.student,gt_coaching_centre.re
 document_company,Student document company boundary,coaching.student.document,,crud,"[('student_id.company_id', 'in', company_ids)]"
 document_manager,Student document manager,coaching.student.document,gt_coaching_centre.manager,cru,
 document_receptionist,Student document receptionist,coaching.student.document,gt_coaching_centre.receptionist,cru,
+batch_company,Batches company boundary,gt.coaching.batch,,crud,"[('company_id', 'in', company_ids)]"
+batch_manager,Batches manager,gt.coaching.batch,gt_coaching_centre.manager,cru,
+batch_faculty,Batches faculty,gt.coaching.batch,gt_coaching_centre.faculty,r,"[('faculty_ids.user_id', '=', user.id)]"
+faculty_company,Faculty company boundary,gt.coaching.faculty,,crud,"[('company_id', 'in', company_ids)]"
+faculty_manager,Faculty manager,gt.coaching.faculty,gt_coaching_centre.manager,cru,
+faculty_faculty,Faculty faculty,gt.coaching.faculty,gt_coaching_centre.faculty,r,"[('user_id', '=', user.id)]"
+availability_company,Faculty Availability company boundary,gt.coaching.availability,,crud,"[('company_id', 'in', company_ids)]"
+availability_manager,Faculty Availability manager,gt.coaching.availability,gt_coaching_centre.manager,cru,
+availability_faculty,Faculty Availability faculty,gt.coaching.availability,gt_coaching_centre.faculty,r,"[('faculty_id.user_id', '=', user.id)]"
+room_company,Classrooms company boundary,gt.coaching.room,,crud,"[('company_id', 'in', company_ids)]"
+room_manager,Classrooms manager,gt.coaching.room,gt_coaching_centre.manager,cru,
+room_faculty,Classrooms faculty,gt.coaching.room,gt_coaching_centre.faculty,r,
+booking_company,Timetable company boundary,gt.coaching.booking,,crud,"[('company_id', 'in', company_ids)]"
+booking_manager,Timetable manager,gt.coaching.booking,gt_coaching_centre.manager,cru,
+booking_faculty,Timetable faculty,gt.coaching.booking,gt_coaching_centre.faculty,r,"[('faculty_id.user_id', '=', user.id)]"
+membership_company,Membership History company boundary,gt.coaching.membership,,crud,"[('company_id', 'in', company_ids)]"
+membership_manager,Membership History manager,gt.coaching.membership,gt_coaching_centre.manager,r,

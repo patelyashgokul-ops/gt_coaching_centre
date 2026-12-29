@@ -1,0 +1,278 @@
+<odoo>
+    <menuitem id="menu_academics" name="Academics" parent="menu_root" sequence="30"/>
+    <record id="view_batch_list" model="ir.ui.view">
+        <field name="name">gt.coaching.batch.list</field>
+        <field name="model">gt.coaching.batch</field>
+        <field name="arch" type="xml">
+            <list delete="0">
+                <field name="code"/>
+                <field name="name"/>
+                <field name="company_id" groups="base.group_multi_company"/>
+                <field name="course_id"/>
+                <field name="faculty_ids" widget="many2many_tags" groups="gt_coaching_centre.manager"/>
+                <field name="start_date"/>
+                <field name="end_date"/>
+                <field name="capacity"/>
+                <field name="occupied"/>
+                <field name="available"/>
+            </list>
+        </field>
+    </record>
+    <record id="view_batch_form" model="ir.ui.view">
+        <field name="name">gt.coaching.batch.form</field>
+        <field name="model">gt.coaching.batch</field>
+        <field name="arch" type="xml">
+            <form delete="0">
+                <sheet>
+                    <widget name="web_ribbon" title="Archived" bg_color="text-bg-danger" invisible="active"/>
+                    <field name="active" invisible="1"/>
+                    <group>
+                        <field name="code"/>
+                        <field name="name"/>
+                        <field name="company_id" groups="base.group_multi_company" readonly="id"/>
+                        <field name="course_id" readonly="id"/>
+                        <field name="faculty_ids" widget="many2many_tags" groups="gt_coaching_centre.manager"/>
+                        <field name="start_date"/>
+                        <field name="end_date"/>
+                        <field name="capacity"/>
+                        <field name="occupied"/>
+                        <field name="available"/>
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+    <record id="action_batch" model="ir.actions.act_window">
+        <field name="name">Batches</field>
+        <field name="res_model">gt.coaching.batch</field>
+        <field name="view_mode">list,form</field>
+    </record>
+    <menuitem id="menu_batch" parent="menu_academics" action="action_batch" sequence="10"/>
+
+    <record id="view_faculty_list" model="ir.ui.view">
+        <field name="name">gt.coaching.faculty.list</field>
+        <field name="model">gt.coaching.faculty</field>
+        <field name="arch" type="xml">
+            <list delete="0">
+                <field name="code"/>
+                <field name="name"/>
+                <field name="company_id" groups="base.group_multi_company"/>
+                <field name="user_id"/>
+                <field name="subject_ids" widget="many2many_tags"/>
+            </list>
+        </field>
+    </record>
+    <record id="view_faculty_form" model="ir.ui.view">
+        <field name="name">gt.coaching.faculty.form</field>
+        <field name="model">gt.coaching.faculty</field>
+        <field name="arch" type="xml">
+            <form delete="0">
+                <sheet>
+                    <widget name="web_ribbon" title="Archived" bg_color="text-bg-danger" invisible="active"/>
+                    <field name="active" invisible="1"/>
+                    <group>
+                        <field name="code"/>
+                        <field name="name"/>
+                        <field name="company_id" groups="base.group_multi_company" readonly="id"/>
+                        <field name="user_id" readonly="id"/>
+                        <field name="subject_ids" widget="many2many_tags"/>
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+    <record id="action_faculty" model="ir.actions.act_window">
+        <field name="name">Faculty</field>
+        <field name="res_model">gt.coaching.faculty</field>
+        <field name="view_mode">list,form</field>
+    </record>
+    <menuitem id="menu_faculty" parent="menu_academics" action="action_faculty" sequence="20"/>
+
+    <record id="view_availability_list" model="ir.ui.view">
+        <field name="name">gt.coaching.availability.list</field>
+        <field name="model">gt.coaching.availability</field>
+        <field name="arch" type="xml">
+            <list delete="0">
+                <field name="faculty_id"/>
+                <field name="start"/>
+                <field name="end"/>
+                <field name="active"/>
+            </list>
+        </field>
+    </record>
+    <record id="view_availability_form" model="ir.ui.view">
+        <field name="name">gt.coaching.availability.form</field>
+        <field name="model">gt.coaching.availability</field>
+        <field name="arch" type="xml">
+            <form delete="0">
+                <sheet>
+                    <widget name="web_ribbon" title="Archived" bg_color="text-bg-danger" invisible="active"/>
+                    <group>
+                        <field name="faculty_id" readonly="id"/>
+                        <field name="start"/>
+                        <field name="end"/>
+                        <field name="active"/>
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+    <record id="action_availability" model="ir.actions.act_window">
+        <field name="name">Faculty Availability</field>
+        <field name="res_model">gt.coaching.availability</field>
+        <field name="view_mode">list,form</field>
+    </record>
+    <menuitem id="menu_availability" parent="menu_academics" action="action_availability" sequence="30"/>
+
+    <record id="view_room_list" model="ir.ui.view">
+        <field name="name">gt.coaching.room.list</field>
+        <field name="model">gt.coaching.room</field>
+        <field name="arch" type="xml">
+            <list delete="0">
+                <field name="code"/>
+                <field name="name"/>
+                <field name="company_id" groups="base.group_multi_company"/>
+                <field name="capacity"/>
+            </list>
+        </field>
+    </record>
+    <record id="view_room_form" model="ir.ui.view">
+        <field name="name">gt.coaching.room.form</field>
+        <field name="model">gt.coaching.room</field>
+        <field name="arch" type="xml">
+            <form delete="0">
+                <sheet>
+                    <widget name="web_ribbon" title="Archived" bg_color="text-bg-danger" invisible="active"/>
+                    <field name="active" invisible="1"/>
+                    <group>
+                        <field name="code"/>
+                        <field name="name"/>
+                        <field name="company_id" groups="base.group_multi_company" readonly="id"/>
+                        <field name="capacity"/>
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+    <record id="action_room" model="ir.actions.act_window">
+        <field name="name">Classrooms</field>
+        <field name="res_model">gt.coaching.room</field>
+        <field name="view_mode">list,form</field>
+    </record>
+    <menuitem id="menu_room" parent="menu_academics" action="action_room" sequence="40"/>
+
+    <record id="view_booking_list" model="ir.ui.view">
+        <field name="name">gt.coaching.booking.list</field>
+        <field name="model">gt.coaching.booking</field>
+        <field name="arch" type="xml">
+            <list delete="0">
+                <field name="kind"/>
+                <field name="company_id" groups="base.group_multi_company"/>
+                <field name="batch_id"/>
+                <field name="course_id"/>
+                <field name="subject_id"/>
+                <field name="faculty_id"/>
+                <field name="room_id"/>
+                <field name="start"/>
+                <field name="end"/>
+                <field name="state" widget="badge" decoration-muted="state == 'cancelled'"/>
+            </list>
+        </field>
+    </record>
+    <record id="view_booking_form" model="ir.ui.view">
+        <field name="name">gt.coaching.booking.form</field>
+        <field name="model">gt.coaching.booking</field>
+        <field name="arch" type="xml">
+            <form delete="0">
+                <sheet>
+                    <group>
+                        <field name="kind"/>
+                        <field name="company_id" groups="base.group_multi_company" readonly="id"/>
+                        <field name="batch_id" required="kind == 'class'"/>
+                        <field name="course_id" readonly="batch_id" force_save="1"/>
+                        <field name="subject_id"/>
+                        <field name="faculty_id"/>
+                        <field name="room_id"/>
+                        <field name="start"/>
+                        <field name="end"/>
+                        <field name="state"/>
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+    <record id="view_booking_calendar" model="ir.ui.view">
+        <field name="name">gt.coaching.booking.calendar</field>
+        <field name="model">gt.coaching.booking</field>
+        <field name="arch" type="xml">
+            <calendar date_start="start" date_stop="end" color="faculty_id" mode="week" quick_create="0" delete="0">
+                <field name="kind"/>
+                <field name="batch_id"/>
+                <field name="course_id"/>
+                <field name="subject_id"/>
+                <field name="faculty_id"/>
+                <field name="room_id"/>
+                <field name="state"/>
+            </calendar>
+        </field>
+    </record>
+    <record id="view_booking_search" model="ir.ui.view">
+        <field name="name">gt.coaching.booking.search</field>
+        <field name="model">gt.coaching.booking</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="batch_id"/>
+                <field name="faculty_id"/>
+                <field name="room_id"/>
+                <field name="subject_id"/>
+                <filter name="scheduled" string="Scheduled" domain="[('state', '=', 'scheduled')]"/>
+                <filter name="cancelled" string="Cancelled" domain="[('state', '=', 'cancelled')]"/>
+            </search>
+        </field>
+    </record>
+    <record id="action_booking" model="ir.actions.act_window">
+        <field name="name">Timetable</field>
+        <field name="res_model">gt.coaching.booking</field>
+        <field name="view_mode">calendar,list,form</field>
+        <field name="context">{'search_default_scheduled': 1}</field>
+    </record>
+    <menuitem id="menu_booking" parent="menu_academics" action="action_booking" sequence="50"/>
+
+    <record id="view_membership_list" model="ir.ui.view">
+        <field name="name">gt.coaching.membership.list</field>
+        <field name="model">gt.coaching.membership</field>
+        <field name="arch" type="xml">
+            <list delete="0" create="0" edit="0" duplicate="0">
+                <field name="batch_id"/>
+                <field name="student_id"/>
+                <field name="start"/>
+                <field name="end"/>
+                <field name="company_id" groups="base.group_multi_company"/>
+            </list>
+        </field>
+    </record>
+    <record id="view_membership_form" model="ir.ui.view">
+        <field name="name">gt.coaching.membership.form</field>
+        <field name="model">gt.coaching.membership</field>
+        <field name="arch" type="xml">
+            <form delete="0" create="0" edit="0" duplicate="0">
+                <sheet>
+                    <group>
+                        <field name="batch_id"/>
+                        <field name="student_id"/>
+                        <field name="start"/>
+                        <field name="end"/>
+                        <field name="company_id" groups="base.group_multi_company" readonly="id"/>
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+    <record id="action_membership" model="ir.actions.act_window">
+        <field name="name">Membership History</field>
+        <field name="res_model">gt.coaching.membership</field>
+        <field name="view_mode">list,form</field>
+    </record>
+    <menuitem id="menu_membership" parent="menu_academics" action="action_membership" sequence="60"/>
+
+</odoo>
