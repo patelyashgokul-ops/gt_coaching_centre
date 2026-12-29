@@ -1,0 +1,111 @@
+<templates xml:space="preserve">
+    <t t-name="gt_coaching_centre.Dashboard">
+        <main class="o_gt_dashboard" t-att-aria-busy="this.state.loading">
+            <t t-set="d" t-value="this.state.data"/>
+            <div class="gt_shell">
+                <header>
+                    <div>
+                        <small>Coaching centre</small>
+                        <h1>Centre overview</h1>
+                        <span t-if="d"><t t-out="d.today"/> · <t t-out="d.timezone"/></span>
+                    </div>
+                    <button class="gt_refresh" t-att-disabled="this.state.loading" t-on-click="() => this.load(d?.filters || {})">
+                        <i class="fa fa-refresh me-2"/>Refresh
+                    </button>
+                </header>
+                <div t-if="this.state.loading" role="status" class="gt_status">
+                    <i class="fa fa-spinner fa-spin me-2"/>Loading dashboard…
+                </div>
+                <div t-elif="this.state.error" role="alert" class="gt_status">
+                    <p t-out="this.state.error"/>
+                    <button class="gt_apply" t-on-click="() => this.load({})">Reset and retry</button>
+                </div>
+                <t t-elif="d">
+                    <section class="gt_filters" aria-label="Dashboard filters">
+                    <label>Company
+                        <select name="company" t-on-change="(ev) => this.change('company', ev.target.value)">
+                            
+                            <option t-foreach="d.companies" t-as="item" t-key="item.id" t-att-value="item.id"
+                                    t-att-selected="item.id === d.filters.company" t-out="item.name"/>
+                        </select>
+                    </label>
+                    <label>Course
+                        <select name="course" t-on-change="(ev) => this.change('course', ev.target.value)">
+                            <option value="" t-att-selected="!d.filters.course">All courses</option>
+                            <option t-foreach="d.courses" t-as="item" t-key="item.id" t-att-value="item.id"
+                                    t-att-selected="item.id === d.filters.course" t-out="item.name"/>
+                        </select>
+                    </label>
+                    <label t-if="d.can_batch">Batch
+                        <select name="batch" t-on-change="(ev) => this.change('batch', ev.target.value)">
+                            <option value="" t-att-selected="!d.filters.batch">All batches</option>
+                            <option t-foreach="d.batches" t-as="item" t-key="item.id" t-att-value="item.id"
+                                    t-att-selected="item.id === d.filters.batch" t-out="item.name"/>
+                        </select>
+                    </label>
+                        <button class="gt_reset" t-on-click="() => this.load({})">Reset filters</button>
+                    </section>
+                    <h2 t-if="d.cards.length">Current activity</h2>
+                    <div class="gt_cards">
+                        <button t-foreach="d.cards" t-as="card" t-key="card.key" class="gt_card"
+                                t-att-data-metric="card.key" t-on-click="() => this.open(card.action)">
+                            <span><i t-att-class="'fa fa-' + card.icon"/><t t-out="card.title"/></span>
+                            <strong t-out="card.value"/>
+                            <i class="fa fa-angle-right gt_arrow"/>
+                            <small t-if="card.hint" t-out="card.hint"/>
+                        </button>
+                    </div>
+                    <t t-if="d.finance">
+                        <h2>Fee balances</h2>
+                        <section class="gt_fees">
+                            <button t-foreach="d.finance" t-as="fee" t-key="fee.key" t-att-data-metric="fee.key"
+                                    t-on-click="() => this.open(fee.action)">
+                                <span><t t-out="fee.title"/> <i class="fa fa-angle-right"/></span>
+                                <strong><small t-out="fee.currency"/> <t t-out="this.money(fee)"/></strong>
+                            </button>
+                        </section>
+                    </t>
+                    <t t-if="d.has_period">
+                        <h2>Period analysis</h2>
+                        <section class="gt_filters">
+                    <label t-if="d.has_period">Academic session
+                        <select name="session" t-on-change="(ev) => this.change('session', ev.target.value)">
+                            <option value="" t-att-selected="!d.filters.session">Custom period</option>
+                            <option t-foreach="d.sessions" t-as="item" t-key="item.id" t-att-value="item.id"
+                                    t-att-selected="item.id === d.filters.session" t-out="item.name"/>
+                        </select>
+                    </label>
+                            <label>From<input type="date" name="start" t-att-value="this.state.filters.start"
+                                t-on-input="(ev) => this.state.filters.start = ev.target.value"/></label>
+                            <label>Through<input type="date" name="end" t-att-value="this.state.filters.end"
+                                t-on-input="(ev) => this.state.filters.end = ev.target.value"/></label>
+                            <button class="gt_apply" t-on-click="() => this.load(this.state.filters)">Apply period</button>
+                        </section>
+                        <section class="gt_analysis">
+                            <article t-if="d.trend" class="gt_panel">
+                                <h3>Admissions by confirmation date</h3>
+                                <p><t t-out="d.trend_total"/> confirmed in this period</p>
+                                <div class="gt_chart">
+                                    <button t-foreach="d.trend" t-as="point" t-key="point.month" t-att-data-month="point.month"
+                                            t-on-click="() => this.open(point.action)">
+                                        <b t-out="point.value"/>
+                                        <span t-att-style="'height:' + (3 + point.value * 78 / d.peak) + 'px'"/>
+                                        <small t-out="this.month(point.month)"/>
+                                    </button>
+                                </div>
+                            </article>
+                            <button t-if="d.attendance" class="gt_panel gt_rate" data-metric="attendance"
+                                    t-on-click="() => this.open(d.attendance.action)">
+                                <h3>Attendance <i class="fa fa-angle-right"/></h3>
+                                <strong t-out="d.attendance.value"/>
+                                <progress t-att-value="d.attendance.attended" t-att-max="d.attendance.total || 1"/>
+                                <span t-if="d.attendance.total"><t t-out="d.attendance.attended"/> of <t t-out="d.attendance.total"/> counted marks</span>
+                                <span t-else="">No counted marks in this period</span>
+                            </button>
+                        </section>
+                    </t>
+                </t>
+            </div>
+        </main>
+    </t>
+</templates>
