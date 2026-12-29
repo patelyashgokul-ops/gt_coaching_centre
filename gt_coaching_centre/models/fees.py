@@ -27,6 +27,7 @@ def _amounts(env, vals, names):
 
 class FeeStructure(models.Model):
     _name = "coaching.fee.structure"
+    _inherit = "coaching.report.export"
     _description = "Fee invoicing configuration"
     _check_company_auto = True
 
@@ -69,6 +70,7 @@ class FeeStructure(models.Model):
 
 class FeePlan(models.Model):
     _name = "coaching.fee.plan"
+    _inherit = "coaching.report.export"
     _description = "Admission fee plan"
     _check_company_auto = True
     _order = "id desc"
@@ -76,7 +78,7 @@ class FeePlan(models.Model):
     name = fields.Char(related="admission_id.name", store=True)
     company_id = fields.Many2one(related="admission_id.company_id", store=True, index=True)
     admission_id = fields.Many2one("coaching.admission", required=True, ondelete="restrict", index=True,
-                                   domain=[("state", "=", "active")])
+                                   groups="gt_coaching_centre.manager", domain=[("state", "=", "active")])
     student_name = fields.Char(related="admission_id.student_id.name")
     admission_state = fields.Selection(related="admission_id.state")
     partner_id = fields.Many2one("res.partner", string="Payer", required=True, check_company=True, ondelete="restrict")
@@ -85,9 +87,10 @@ class FeePlan(models.Model):
     course_fee = fields.Monetary(required=True)
     admission_fee = fields.Monetary(required=True, default=0)
     discount = fields.Monetary(required=True, default=0)
+    discount_reason = fields.Text(copy=False, groups="gt_coaching_centre.manager")
     gross = fields.Monetary(compute="_totals")
     net = fields.Monetary(compute="_totals")
-    approved_by = fields.Many2one("res.users", readonly=True, copy=False)
+    approved_by = fields.Many2one("res.users", readonly=True, copy=False, ondelete="restrict")
     approved_at = fields.Datetime(readonly=True, copy=False)
     count = fields.Integer(string="Monthly installments", required=True, default=3)
     first_due = fields.Date(required=True)
@@ -101,7 +104,7 @@ class FeePlan(models.Model):
     overdue = fields.Monetary(compute="_balances")
     _one_plan = models.Constraint("UNIQUE(admission_id)", "This admission already has a fee plan.")
     _inputs = {"admission_id", "partner_id", "structure_id", "course_fee", "admission_fee", "discount",
-               "count", "first_due"}
+               "count", "first_due", "discount_reason"}
 
     @api.onchange("admission_id")
     def _onchange_admission(self):
@@ -126,7 +129,7 @@ class FeePlan(models.Model):
 
     def _validate_plan(self):
         for plan in self:
-            admission = plan.admission_id.sudo()
+            admission = plan.sudo().admission_id
             if admission.state != "active" or not plan.partner_id.active:
                 raise ValidationError(self.env._("Choose an active admission and payer."))
             if (plan.currency_id.compare_amounts(plan.gross, admission.agreed_fee)
@@ -165,7 +168,11 @@ class FeePlan(models.Model):
         _serialize(self.env)
         self._validate_plan()
         if not self.approved_by:
-            super().write({"approved_by": self.env.uid, "approved_at": fields.Datetime.now()})
+            reason = (self.discount_reason or "").strip()
+            if self.discount and not reason:
+                raise ValidationError(self.env._("Enter a reason before approving a discount."))
+            super().write({"approved_by": self.env.uid, "approved_at": fields.Datetime.now(),
+                           "discount_reason": reason if self.discount else False})
             self.admission_id._event(self.env._("Fee plan approved. Discount %s", self.discount))
         return True
 
@@ -194,6 +201,7 @@ class FeePlan(models.Model):
 
 class Installment(models.Model):
     _name = "coaching.installment"
+    _inherit = "coaching.report.export"
     _description = "Fee installment"
     _order = "due_date, id"
     _rec_name = "plan_id"
@@ -205,7 +213,7 @@ class Installment(models.Model):
     number = fields.Integer(required=True)
     due_date = fields.Date(required=True, index=True)
     amount = fields.Monetary(required=True)
-    move_id = fields.Many2one("account.move", ondelete="restrict", readonly=True, copy=False)
+    move_id = fields.Many2one("account.move", groups="gt_coaching_centre.finance", ondelete="restrict", readonly=True, copy=False)
     received = fields.Monetary(compute="_balances")
     credits = fields.Monetary(compute="_balances")
     refunded = fields.Monetary(compute="_balances", string="Cash refunded")
@@ -222,7 +230,7 @@ class Installment(models.Model):
     @api.depends_context("tz")
     def _balances(self):
         for line in self:
-            move = line.move_id.sudo()
+            move = line.sudo().move_id
             posted = move.state == "posted"
             line.unbilled = 0 if posted else line.amount
             line.outstanding = move.amount_residual if posted else line.amount
@@ -338,6 +346,8 @@ class Move(models.Model):
                      "invoice_date_due", "invoice_date", "invoice_line_ids", "line_ids"}
         if vals.keys() & (protected | {"state", "posted_before"}):
             for part in self._fee_parts():
+                if "company_id" in vals and vals["company_id"] != part.company_id.id:
+                    raise ValidationError(self.env._("The invoice must remain in the installment company."))
                 if vals.get("state") == "posted":
                     _accountant(self.env)
                     part._verify_invoice()

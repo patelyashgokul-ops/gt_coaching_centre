@@ -16,6 +16,7 @@ class TestType(models.Model):
 
 class Exam(models.Model):
     _name = "coaching.exam"
+    _inherit = "coaching.report.export"
     _description = "Scheduled test"
     _check_company_auto = True
     _order = "start desc, id desc"
@@ -145,6 +146,7 @@ class Exam(models.Model):
 
 class Result(models.Model):
     _name = "coaching.result"
+    _inherit = "coaching.report.export"
     _description = "Test result"
     _order = "start desc, name, id"
 
@@ -236,6 +238,7 @@ class Result(models.Model):
 
 class Correction(models.TransientModel):
     _name = "coaching.result.correction"
+    _inherit = "coaching.report.export"
     _description = "Correct published result"
 
     result_id = fields.Many2one("coaching.result", required=True, readonly=True)
@@ -252,6 +255,7 @@ class Correction(models.TransientModel):
 
 class ResultEvent(models.Model):
     _name = "coaching.result.event"
+    _inherit = "coaching.report.export"
     _description = "Published result correction"
     _order = "id desc"
 

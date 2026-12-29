@@ -4,6 +4,7 @@ from odoo.exceptions import ValidationError
 
 class CoachingSettings(models.Model):
     _name = "gt.coaching.settings"
+    _inherit = "coaching.report.export"
     _description = "Coaching settings"
     _rec_name = "company_id"
     _check_company_auto = True

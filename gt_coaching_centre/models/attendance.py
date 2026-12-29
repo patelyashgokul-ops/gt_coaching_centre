@@ -51,6 +51,7 @@ class Booking(models.Model):
 
 class Register(models.Model):
     _name = "coaching.register"
+    _inherit = "coaching.report.export"
     _description = "Class attendance register"
     _order = "start desc, id desc"
     _rec_name = "booking_id"
@@ -101,6 +102,7 @@ class Register(models.Model):
 
 class Attendance(models.Model):
     _name = "coaching.attendance"
+    _inherit = "coaching.report.export"
     _description = "Student attendance"
     _order = "start desc, name, id"
 
@@ -166,6 +168,7 @@ class Attendance(models.Model):
 
 class Correction(models.TransientModel):
     _name = "coaching.attendance.correction"
+    _inherit = "coaching.report.export"
     _description = "Correct confirmed attendance"
 
     line_id = fields.Many2one("coaching.attendance", required=True, readonly=True)
@@ -181,6 +184,7 @@ class Correction(models.TransientModel):
 
 class Event(models.Model):
     _name = "coaching.attendance.event"
+    _inherit = "coaching.report.export"
     _description = "Attendance correction history"
     _order = "id desc"
 

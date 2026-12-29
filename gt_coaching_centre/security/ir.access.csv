@@ -124,3 +124,7 @@ progress_faculty,Faculty progress,coaching.progress,gt_coaching_centre.faculty,c
 remark_company,Remark companies,coaching.progress.remark,,crud,"[('company_id','in',company_ids)]"
 remark_manager,Manager remarks,coaching.progress.remark,gt_coaching_centre.manager,r,
 remark_faculty,Assigned remarks,coaching.progress.remark,gt_coaching_centre.faculty,r,"[('author_id','=',user.id)]"
+admission_close_company,Wizard company,coaching.admission.close,,crud,"[('admission_id.company_id','in',company_ids)]"
+attendance_correction_company,Wizard company,coaching.attendance.correction,,crud,"[('line_id.company_id','in',company_ids)]"
+result_correction_company,Wizard company,coaching.result.correction,,crud,"[('result_id.company_id','in',company_ids)]"
+progress_company,Progress wizard company,coaching.progress,,crud,"['|','|',('admission_id.company_id','in',company_ids),('attendance_id.company_id','in',company_ids),('result_id.company_id','in',company_ids)]"

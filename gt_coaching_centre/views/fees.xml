@@ -67,6 +67,8 @@
                             <field name="admission_fee" readonly="approved_by"/>
                             <field name="gross"/>
                             <field name="discount" readonly="approved_by"/>
+                            <field name="discount_reason" groups="gt_coaching_centre.manager"
+                                   invisible="not discount" readonly="approved_by" required="discount and not approved_by"/>
                             <field name="net" string="Net after approval"/>
                             <field name="count" readonly="approved_by"/>
                             <field name="first_due" readonly="approved_by"/>

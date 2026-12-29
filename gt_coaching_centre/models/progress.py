@@ -40,6 +40,7 @@ class Result(models.Model):
 
 class Remark(models.Model):
     _name = "coaching.progress.remark"
+    _inherit = "coaching.report.export"
     _description = "Faculty progress remark"
     _order = "create_date desc, id desc"
 
@@ -55,6 +56,7 @@ class Remark(models.Model):
 
 class Progress(models.TransientModel):
     _name = "coaching.progress"
+    _inherit = "coaching.report.export"
     _description = "Student progress"
 
     admission_id = fields.Many2one("coaching.admission", readonly=True, groups="gt_coaching_centre.manager")

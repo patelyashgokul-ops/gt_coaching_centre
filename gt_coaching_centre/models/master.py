@@ -6,6 +6,7 @@ from odoo.exceptions import ValidationError
 
 class Master(models.AbstractModel):
     _name = "gt.coaching.master"
+    _inherit = "coaching.report.export"
     _description = "Coaching master data"
     _order = "name, id"
     _check_company_auto = True

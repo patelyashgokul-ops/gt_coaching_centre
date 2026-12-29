@@ -117,6 +117,7 @@ class TestFees(TransactionCase):
             plan.with_user(self.accountant).action_approve()
         with self.assertRaises(ValidationError):
             plan.with_user(self.accountant).action_schedule()
+        plan.discount_reason = "Merit scholarship"
         plan.action_approve()
         self.assertEqual(plan.net, 10000)
         plan.with_user(self.accountant).action_schedule()

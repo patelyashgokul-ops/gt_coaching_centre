@@ -141,7 +141,7 @@ class Batch(models.Model):
 
 class Membership(models.Model):
     _name = "gt.coaching.membership"
-    _inherit = "gt.coaching.schedule.guard"
+    _inherit = ["gt.coaching.schedule.guard", "coaching.report.export"]
     _description = "Batch membership period"
     _order = "start desc, id desc"
 
@@ -174,7 +174,7 @@ class Membership(models.Model):
 
 class Availability(models.Model):
     _name = "gt.coaching.availability"
-    _inherit = "gt.coaching.schedule.guard"
+    _inherit = ["gt.coaching.schedule.guard", "coaching.report.export"]
     _description = "Faculty availability"
     _order = "start, id"
     _rec_name = "faculty_id"
@@ -199,7 +199,7 @@ class Availability(models.Model):
 
 class Booking(models.Model):
     _name = "gt.coaching.booking"
-    _inherit = "gt.coaching.schedule.guard"
+    _inherit = ["gt.coaching.schedule.guard", "coaching.report.export"]
     _description = "Class session or demo reservation"
     _order = "start, id"
 

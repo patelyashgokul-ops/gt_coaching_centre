@@ -30,6 +30,7 @@ class Admission(models.Model):
 
 class TransferWizard(models.TransientModel):
     _name = "coaching.transfer.wizard"
+    _inherit = "coaching.report.export"
     _description = "Transfer an active admission"
 
     admission_id = fields.Many2one("coaching.admission", required=True, readonly=True)
@@ -49,6 +50,18 @@ class TransferWizard(models.TransientModel):
         if vals.keys() - {"destination_id", "effective_at", "reason"}:
             raise ValidationError(self.env._("Reopen the transfer wizard to change the source."))
         return super().write(vals)
+
+    @api.constrains("source_id", "admission_id", "destination_id")
+    def _check_links(self):
+        for wizard in self:
+            wizard.admission_id.check_access("read")
+            wizard.source_id.check_access("read")
+            if wizard.source_id.admission_id != wizard.admission_id:
+                raise ValidationError(self.env._("Select the membership for this admission."))
+            if wizard.destination_id:
+                wizard.destination_id.check_access("read")
+                if wizard.destination_id.company_id != wizard.admission_id.company_id:
+                    raise ValidationError(self.env._("Transfer within the admission company."))
 
     @api.depends("admission_id", "source_id")
     def _candidates(self):
@@ -120,6 +133,7 @@ class TransferWizard(models.TransientModel):
 
 class Transfer(models.Model):
     _name = "coaching.transfer"
+    _inherit = "coaching.report.export"
     _description = "Batch transfer history"
     _order = "effective_at desc, id desc"
     _rec_name = "admission_id"

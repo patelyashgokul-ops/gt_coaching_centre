@@ -26,6 +26,7 @@ class Settings(models.Model):
 
 class Enquiry(models.Model):
     _name = "gt.coaching.enquiry"
+    _inherit = "coaching.report.export"
     _description = "Student enquiry"
     _check_company_auto = True
     _order = "followup_at, id desc"
@@ -179,6 +180,7 @@ class Enquiry(models.Model):
 
 class EnquiryEvent(models.Model):
     _name = "gt.coaching.enquiry.event"
+    _inherit = "coaching.report.export"
     _description = "Enquiry history"
     _order = "id desc"
     _rec_name = "summary"
@@ -190,6 +192,7 @@ class EnquiryEvent(models.Model):
 
 class Demo(models.Model):
     _name = "gt.coaching.demo"
+    _inherit = "coaching.report.export"
     _description = "Enquiry demo"
     _order = "start desc, id desc"
     _check_company_auto = True

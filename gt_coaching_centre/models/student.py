@@ -11,6 +11,7 @@ def _digits(phone):
 
 class Student(models.Model):
     _name = "coaching.student"
+    _inherit = "coaching.report.export"
     _description = "Coaching student"
     _check_company_auto = True
     _order = "name, id"
@@ -129,6 +130,7 @@ class Student(models.Model):
 
 class StudentDocument(models.Model):
     _name = "coaching.student.document"
+    _inherit = "coaching.report.export"
     _description = "Private student document"
 
     student_id = fields.Many2one("coaching.student", required=True, ondelete="restrict", index=True)
@@ -170,23 +172,27 @@ class Partner(models.Model):
                 raise ValidationError(self.env._("This change would invalidate an existing student contact link."))
 
 
-class StudentAttachment(models.Model):
+def _coaching_file(attachment):
+    return (attachment.res_model or "").startswith(("coaching.", "gt.coaching."))
+
+
+class CoachingAttachment(models.Model):
     _inherit = "ir.attachment"
 
     @api.constrains("res_model", "res_id", "public", "access_token", "type")
-    def _check_student_privacy(self):
+    def _check_coaching_privacy(self):
         for attachment in self:
-            if attachment.res_model in ("coaching.student", "coaching.student.document"):
+            if _coaching_file(attachment):
                 if not attachment.res_id or attachment.public or attachment.access_token or attachment.type != "binary":
-                    raise ValidationError(self.env._("Student files must remain private and linked to their record."))
+                    raise ValidationError(self.env._("Coaching files must remain private and linked to their record."))
 
     def write(self, vals):
         if {"res_model", "res_id", "res_field"} & vals.keys():
-            if any(a.res_model in ("coaching.student", "coaching.student.document") for a in self.sudo()):
-                raise ValidationError(self.env._("Student files cannot be moved to another record."))
+            if any(_coaching_file(a) for a in self.sudo()):
+                raise ValidationError(self.env._("Coaching files cannot be moved to another record."))
         return super().write(vals)
 
     @api.ondelete(at_uninstall=False)
-    def _protect_student_files(self):
-        if not self.env.su and any(a.res_model in ("coaching.student", "coaching.student.document") for a in self):
-            raise AccessError(self.env._("Manage student files from the student profile."))
+    def _protect_coaching_files(self):
+        if not self.env.su and any(_coaching_file(a) for a in self):
+            raise AccessError(self.env._("Manage coaching files from their linked record."))

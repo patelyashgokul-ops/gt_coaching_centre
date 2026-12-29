@@ -8,6 +8,7 @@ from .timetable import _serialize
 
 class Handoff(models.Model):
     _name = "gt.coaching.handoff"
+    _inherit = "coaching.report.export"
     _description = "Admission handoff"
     _order = "id desc"
 
@@ -76,6 +77,7 @@ class Demo(models.Model):
 
 class Admission(models.Model):
     _name = "coaching.admission"
+    _inherit = "coaching.report.export"
     _description = "Course admission"
     _order = "id desc"
     _check_company_auto = True
@@ -88,7 +90,7 @@ class Admission(models.Model):
     batch_id = fields.Many2one("gt.coaching.batch", required=True, check_company=True, ondelete="restrict", index=True)
     handoff_id = fields.Many2one("gt.coaching.handoff", check_company=True, ondelete="restrict", copy=False)
     currency_id = fields.Many2one(related="company_id.currency_id")
-    agreed_fee = fields.Monetary(required=True)
+    agreed_fee = fields.Monetary(required=True, aggregator=False)
     state = fields.Selection([("draft", "Draft"), ("active", "Active"), ("completed", "Completed"),
                               ("cancelled", "Cancelled")], default="draft", required=True, readonly=True)
     confirmed_at = fields.Datetime(readonly=True)
@@ -235,6 +237,7 @@ class Admission(models.Model):
 
 class CloseAdmission(models.TransientModel):
     _name = "coaching.admission.close"
+    _inherit = "coaching.report.export"
     _description = "Close admission"
 
     admission_id = fields.Many2one("coaching.admission", required=True, readonly=True)
@@ -250,6 +253,7 @@ class CloseAdmission(models.TransientModel):
 
 class AdmissionEvent(models.Model):
     _name = "coaching.admission.event"
+    _inherit = "coaching.report.export"
     _description = "Admission history"
     _order = "id desc"
     _rec_name = "description"

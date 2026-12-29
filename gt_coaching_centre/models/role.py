@@ -14,6 +14,7 @@ ROLE_KEYS = [
 
 class RoleAssignment(models.TransientModel):
     _name = "gt.coaching.role.assignment"
+    _inherit = "coaching.report.export"
     _description = "Assign a coaching role"
 
     user_id = fields.Many2one("res.users", required=True, domain=[("share", "=", False)])
