@@ -18,7 +18,7 @@ A system administrator assigns **Coaching Administrator** in Users. That adminis
 | Accountant | Fee configuration, installments and invoicing with the appropriate native rights |
 | Exam Coordinator | Test types, scheduling, review and publication |
 
-Under **Configuration**, create an academic session, a course category and subjects. Create the course with the subjects, duration in months and standard fee. Set the default academic session in **Settings**. Check **Sequences** before issuing the first student and admission numbers. Reuse the same student for another course and create a separate admission.
+Under **Configuration**, open **Academic Sessions**, **Course Categories** and **Subjects** to create the records. In **Courses**, create the course with the subjects, duration in months and standard fee. Set the default academic session in **Settings**. Check **Sequences** before issuing the first student and admission numbers. Reuse the same student for another course and create a separate admission.
 
 Under **Academics**, create each faculty profile with an active Faculty user and subjects. Add **Faculty Availability**, then create **Classrooms** and **Batches** with dates, course, assigned teachers and capacity. In **Timetable**, create a class within the batch dates and the teacher's availability. Choose a room large enough for the full batch. If a booking conflicts, check the room, teacher and batch for overlapping classes or demo reservations.
 
