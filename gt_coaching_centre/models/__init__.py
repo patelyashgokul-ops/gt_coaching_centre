@@ -11,3 +11,4 @@ from . import exam
 from . import transfer
 from . import progress
 from . import reports
+from . import dashboard

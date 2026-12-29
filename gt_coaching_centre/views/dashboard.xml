@@ -1,0 +1,9 @@
+<odoo>
+    <record id="action_dashboard" model="ir.actions.client">
+        <field name="name">Dashboard</field>
+        <field name="tag">gt_coaching_centre.dashboard</field>
+        <field name="path">coaching-dashboard</field>
+    </record>
+    <menuitem id="menu_dashboard" name="Dashboard" parent="menu_root" action="action_dashboard" sequence="1"
+              groups="gt_coaching_centre.manager,gt_coaching_centre.receptionist,gt_coaching_centre.faculty,gt_coaching_centre.exam,gt_coaching_centre.finance,gt_coaching_centre.counselor"/>
+</odoo>
