@@ -1,3 +1,5 @@
+import math
+
 from odoo import api, fields, models
 from odoo.exceptions import ValidationError
 
@@ -96,6 +98,21 @@ class Course(models.Model):
     _fee = models.Constraint(
         "CHECK(standard_fee >= 0 AND standard_fee < 'Infinity'::numeric)", "Enter a finite, nonnegative standard fee."
     )
+
+    @api.model
+    def _normalize(self, vals):
+        vals = super()._normalize(vals)
+        # Validate before integer conversion or currency rounding can hide invalid input.
+        try:
+            if "duration_months" in vals and not float(vals["duration_months"]).is_integer():
+                raise ValidationError(self.env._("Use whole months for the course duration."))
+            if "standard_fee" in vals:
+                fee = float(vals["standard_fee"])
+                if not math.isfinite(fee) or fee < 0:
+                    raise ValidationError(self.env._("Enter a finite, nonnegative standard fee."))
+        except (ValueError, TypeError, OverflowError) as exc:
+            raise ValidationError(self.env._("Enter a numeric duration and fee.")) from exc
+        return vals
 
     @api.constrains("active", "category_id", "subject_ids")
     def _check_active_references(self):

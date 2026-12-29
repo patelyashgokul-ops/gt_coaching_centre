@@ -18,7 +18,7 @@ class TestFoundation(TransactionCase):
         for key in ("admin", "manager", "counselor", "receptionist", "faculty", "finance", "exam", "staff"):
             group = "gt_coaching_centre." + key if key != "staff" else "base.group_user"
             cls.users[key] = new_test_user(
-                cls.env, login="foundation_" + key, groups=group,
+                cls.env, login="foundation_" + key, groups=group, context={"no_reset_password": True},
                 company_id=cls.company.id, company_ids=[Command.set(cls.company.ids)],
             )
         cls.manager = cls.users["manager"]
@@ -82,7 +82,7 @@ class TestFoundation(TransactionCase):
             for record in (self.category, self.subject, self.session, self.course):
                 with self.assertRaises(UniqueViolation):
                     record.copy({"code": " " + record.code.lower()})
-            for changes in ({"duration_months": 0}, {"duration_months": -1}, {"standard_fee": -1}):
+            for changes in ({"duration_months": 0}, {"duration_months": -1}):
                 with self.assertRaises(CheckViolation):
                     self.course.write(changes)
                     self.env.flush_all()
@@ -91,6 +91,9 @@ class TestFoundation(TransactionCase):
                 self.env.flush_all()
         with self.assertRaises(ValidationError):
             self.course.write({"code": "   "})
+        for changes in ({"standard_fee": -1}, {"standard_fee": -0.001}, {"duration_months": 2.5}):
+            with self.assertRaises(ValidationError):
+                self.course.write(changes)
         self.course.write({"standard_fee": 0})
         self.assertEqual(self.course.standard_fee, 0)
 
@@ -151,6 +154,17 @@ class TestFoundation(TransactionCase):
             if role != "staff":
                 arch = model.get_view(view_type="form")["arch"]
                 self.assertEqual("standard_fee" in arch, role in ("admin", "manager", "finance"))
+
+    def test_archived_records_and_code_reuse(self):
+        self.course.action_archive()
+        with self.assertRaises(UniqueViolation), mute_logger("odoo.sql_db"):
+            self.as_role("course").create(self.values)
+        self.category.action_archive()
+        with self.assertRaises(ValidationError):
+            self.course.action_unarchive()
+        self.category.action_unarchive()
+        self.course.action_unarchive()
+        self.assertEqual(self.as_role("course", "faculty").search([]).ids, self.course.ids)
 
     def test_role_assignment(self):
         target = self.users["staff"]
