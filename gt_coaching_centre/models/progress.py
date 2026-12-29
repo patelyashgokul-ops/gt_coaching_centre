@@ -242,7 +242,9 @@ class Progress(models.TransientModel):
             ) if wizard.id else False
 
     def action_refresh(self):
+        self.ensure_one()
         self.check_access("read")
+        self._source()
         return self._action()
 
     def action_print(self):

@@ -118,6 +118,9 @@ class TestProgress(TransactionCase):
             form.subject_id = self.extra
             form.date_from = "2028-01-03"
             form.date_to = "2028-01-03"
+        self.assertEqual(wizard.action_refresh()["res_id"], wizard.id)
+        self.assertIn("86.00%", wizard.preview)
+        self.assertNotIn("General Knowledge", wizard.preview)
         data = wizard._data()
         self.assertEqual(data["total"]["average"], "86.00%")
         self.assertEqual(data["total"]["attendance"], "N/A")
