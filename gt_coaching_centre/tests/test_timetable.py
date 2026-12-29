@@ -8,11 +8,12 @@ from odoo.tests.common import TransactionCase, new_test_user
 
 def setup_academy(env):
     """Create a fictional schedule in an isolated test transaction."""
+    company = env["res.company"].create({"name": "GPSC timetable test centre"})
     users = [new_test_user(
-        env, login="schedule_" + key, groups="gt_coaching_centre." + role,
-        context={"no_reset_password": True},
+        env, login=f"schedule_{company.id}_{key}", groups="gt_coaching_centre." + role,
+        context={"no_reset_password": True}, company_id=company.id, company_ids=[Command.set(company.ids)],
     ) for key, role in (("manager", "manager"), ("mehul", "faculty"), ("second", "faculty"))]
-    staff = env["gt.coaching.course"].with_user(users[0]).env
+    staff = env["gt.coaching.course"].with_user(users[0]).with_context(allowed_company_ids=company.ids).env
     category = staff["gt.coaching.category"].create({"name": "Civil service", "code": "CS"})
     subject = staff["gt.coaching.subject"].create({"name": "General Knowledge", "code": "GK"})
     subjects = [Command.set(subject.ids)]
@@ -107,6 +108,10 @@ class TestTimetable(TransactionCase):
                                        room_id=self.rooms[1].id))
         faculty = self.slots.with_user(self.teachers[0].user_id)
         self.assertEqual(faculty.search([]), own)
+        self.assertEqual(self.batches.with_user(self.teachers[0].user_id)[0].available, 40)
+        self.assertEqual(faculty.env["gt.coaching.availability"].search([]), self.windows[0])
+        with self.assertRaises(AccessError):
+            faculty.env["gt.coaching.membership"].search([])
         self.assertIn('date_start="start"', faculty.get_view(view_type="calendar")["arch"])
         with self.assertRaises(AccessError):
             faculty.browse(other.id).read(["start"])
