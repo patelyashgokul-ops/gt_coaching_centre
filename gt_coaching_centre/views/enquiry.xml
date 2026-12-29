@@ -1,0 +1,171 @@
+<odoo>
+    <record id="view_source_list" model="ir.ui.view">
+        <field name="name">gt.coaching.source.list</field>
+        <field name="model">gt.coaching.source</field>
+        <field name="arch" type="xml">
+            <list editable="bottom" delete="0">
+                <field name="code"/>
+                <field name="name"/>
+                <field name="company_id" readonly="id" groups="base.group_multi_company"/>
+                <field name="active"/>
+            </list>
+        </field>
+    </record>
+    <record id="action_sources" model="ir.actions.act_window">
+        <field name="name">Enquiry Sources</field>
+        <field name="res_model">gt.coaching.source</field>
+        <field name="view_mode">list</field>
+    </record>
+    <menuitem id="menu_sources" parent="menu_config" action="action_sources"
+              groups="gt_coaching_centre.manager" sequence="45"/>
+
+    <record id="view_enquiry_kanban" model="ir.ui.view">
+        <field name="name">gt.coaching.enquiry.kanban</field>
+        <field name="model">gt.coaching.enquiry</field>
+        <field name="arch" type="xml">
+            <kanban default_group_by="stage" quick_create="0" records_draggable="0" group_create="0">
+                <templates>
+                    <t t-name="card">
+                        <field name="name" class="fw-bold"/>
+                        <field name="course_id"/>
+                        <div class="text-muted"><field name="source_id"/></div>
+                        <footer>
+                            <field name="followup_at"/>
+                            <field name="counselor_id" widget="many2one_avatar_user" class="ms-auto"/>
+                        </footer>
+                    </t>
+                </templates>
+            </kanban>
+        </field>
+    </record>
+    <record id="view_enquiry_list" model="ir.ui.view">
+        <field name="name">gt.coaching.enquiry.list</field>
+        <field name="model">gt.coaching.enquiry</field>
+        <field name="arch" type="xml">
+            <list delete="0" duplicate="0" decoration-muted="stage in ['lost','converted']">
+                <field name="name"/>
+                <field name="course_id"/>
+                <field name="phone" widget="phone"/>
+                <field name="source_id"/>
+                <field name="counselor_id"/>
+                <field name="followup_at"/>
+                <field name="stage" widget="badge"/>
+                <field name="company_id" groups="base.group_multi_company"/>
+            </list>
+        </field>
+    </record>
+    <record id="view_enquiry_form" model="ir.ui.view">
+        <field name="name">gt.coaching.enquiry.form</field>
+        <field name="model">gt.coaching.enquiry</field>
+        <field name="arch" type="xml">
+            <form duplicate="0" delete="0">
+                <header>
+                    <button name="action_schedule_demo" type="object" string="Schedule demo"
+                            class="btn-primary" invisible="not id or stage in ['lost', 'converted']"/>
+                    <button name="action_review_conversion" type="object" string="Review conversion"
+                            invisible="stage != 'interested'"/>
+                    <button name="action_reopen" type="object" string="Reopen" groups="gt_coaching_centre.manager"
+                            invisible="stage != 'lost'"/>
+                    <field name="stage" widget="statusbar" readonly="1"/>
+                </header>
+                <div class="alert alert-warning mb-0" role="alert" invisible="not duplicate">
+                    Another enquiry has this phone number. Check existing enquiries before continuing.
+                </div>
+                <sheet>
+                    <field name="duplicate" invisible="1"/>
+                    <div class="oe_title"><h1><field name="name" placeholder="Prospective student"/></h1></div>
+                    <group>
+                        <group string="Enquiry">
+                            <field name="company_id" readonly="id" groups="base.group_multi_company"/>
+                            <field name="phone" widget="phone"/>
+                            <field name="email" widget="email"/>
+                            <field name="course_id" readonly="demo_ids" options="{'no_create': True}"/>
+                            <field name="source_id" options="{'no_create': True}"/>
+                        </group>
+                        <group string="Counselling">
+                            <field name="counselor_id" options="{'no_create': True, 'no_open': True}"/>
+                            <field name="stage" readonly="not id"/>
+                            <field name="lost_reason" invisible="stage != 'lost'" required="stage == 'lost'"/>
+                            <field name="followup_at" invisible="stage in ['lost','converted']"/>
+                            <field name="note" placeholder="Record the conversation and next step"/>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page string="Demos" name="demos">
+                            <field name="demo_ids" readonly="1">
+                                <list create="0" delete="0">
+                                    <field name="start"/>
+                                    <field name="end"/>
+                                    <field name="faculty_id"/>
+                                    <field name="room_id"/>
+                                    <field name="state"/>
+                                    <field name="feedback"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Follow-ups and history" name="history">
+                            <field name="history_ids" readonly="1">
+                                <list create="0" delete="0" edit="0">
+                                    <field name="create_date" string="Recorded"/>
+                                    <field name="actor_id" string="By"/>
+                                    <field name="summary"/>
+                                </list>
+                            </field>
+                        </page>
+                    </notebook>
+                </sheet>
+            </form>
+        </field>
+    </record>
+    <record id="view_conversion_review" model="ir.ui.view">
+        <field name="name">gt.coaching.enquiry.review</field>
+        <field name="model">gt.coaching.enquiry</field>
+        <field name="priority">100</field>
+        <field name="arch" type="xml">
+            <form create="0" edit="0" delete="0" duplicate="0">
+                <group>
+                    <field name="name"/>
+                    <field name="phone"/>
+                    <field name="email"/>
+                    <field name="course_id"/>
+                    <field name="counselor_id"/>
+                    <field name="note"/>
+                </group>
+                <field name="demo_ids">
+                    <list>
+                        <field name="start"/>
+                        <field name="state"/>
+                        <field name="feedback"/>
+                    </list>
+                </field>
+                <p>This review does not create an admission or reserve a seat.</p>
+                <footer><button string="Close" special="cancel"/></footer>
+            </form>
+        </field>
+    </record>
+    <record id="view_enquiry_search" model="ir.ui.view">
+        <field name="name">gt.coaching.enquiry.search</field>
+        <field name="model">gt.coaching.enquiry</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="name"/>
+                <field name="phone"/>
+                <field name="course_id"/>
+                <field name="counselor_id"/>
+                <filter name="mine" string="My enquiries" domain="[('counselor_id', '=', uid)]"/>
+                <separator/>
+                <filter name="due" string="Follow-ups due" domain="[('followup_at','!=',False), ('followup_at','&lt;=', 'now'), ('stage','not in',['lost','converted'])]"/>
+            </search>
+        </field>
+    </record>
+    <record id="action_enquiries" model="ir.actions.act_window">
+        <field name="name">All Enquiries</field>
+        <field name="res_model">gt.coaching.enquiry</field>
+        <field name="view_mode">kanban,list,form</field>
+    </record>
+    <record id="action_followups" model="ir.actions.act_window">
+        <field name="name">Follow-ups</field>
+        <field name="res_model">gt.coaching.enquiry</field>
+        <field name="view_mode">list,form</field>
+        <field name="domain">[('followup_at','!=',False),('stage','not in',['lost','converted'])]</field>
+    </record>
