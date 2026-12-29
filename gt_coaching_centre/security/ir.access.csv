@@ -119,3 +119,8 @@ transfer_company,Transfer companies,coaching.transfer,,crud,"[('company_id','in'
 transfer_manager,Transfer history,coaching.transfer,gt_coaching_centre.manager,r,
 transfer_wizard_company,Transfer wizard companies,coaching.transfer.wizard,,crud,"[('admission_id.company_id','in',company_ids)]"
 transfer_wizard_manager,Transfer batch,coaching.transfer.wizard,gt_coaching_centre.manager,crud,
+progress_manager,Manager progress,coaching.progress,gt_coaching_centre.manager,crud,
+progress_faculty,Faculty progress,coaching.progress,gt_coaching_centre.faculty,crud,
+remark_company,Remark companies,coaching.progress.remark,,crud,"[('company_id','in',company_ids)]"
+remark_manager,Manager remarks,coaching.progress.remark,gt_coaching_centre.manager,r,
+remark_faculty,Assigned remarks,coaching.progress.remark,gt_coaching_centre.faculty,r,"[('author_id','=',user.id)]"
