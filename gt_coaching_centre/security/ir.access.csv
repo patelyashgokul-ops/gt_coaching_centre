@@ -80,3 +80,12 @@ admission_event_company,Admission history company,coaching.admission.event,,crud
 admission_event_manager,Manager history,coaching.admission.event,gt_coaching_centre.manager,r,
 admission_event_reception,Reception history,coaching.admission.event,gt_coaching_centre.receptionist,r,
 admission_close_manager,Close admission,coaching.admission.close,gt_coaching_centre.manager,crud,
+structure_company,Fee structure company,coaching.fee.structure,,crud,"[('company_id','in',company_ids)]"
+structure_finance,Accountant configuration,coaching.fee.structure,gt_coaching_centre.finance,cru,
+structure_manager,Manager lookup,coaching.fee.structure,gt_coaching_centre.manager,r,
+plan_company,Fee plan company,coaching.fee.plan,,crud,"[('company_id','in',company_ids)]"
+plan_manager,Manager fee approval,coaching.fee.plan,gt_coaching_centre.manager,cru,
+plan_finance,Accountant fee plans,coaching.fee.plan,gt_coaching_centre.finance,r,
+installment_company,Installment company,coaching.installment,,crud,"[('company_id','in',company_ids)]"
+installment_manager,Manager balances,coaching.installment,gt_coaching_centre.manager,r,
+installment_finance,Accountant balances,coaching.installment,gt_coaching_centre.finance,r,

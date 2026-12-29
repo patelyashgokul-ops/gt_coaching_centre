@@ -1,0 +1,160 @@
+<odoo>
+    <record id="view_structure_form" model="ir.ui.view">
+        <field name="name">coaching.fee.structure.form</field>
+        <field name="model">coaching.fee.structure</field>
+        <field name="arch" type="xml">
+            <form delete="0">
+                <sheet>
+                    <group>
+                        <field name="name"/>
+                        <field name="company_id"/>
+                        <field name="product_id" domain="[('type','=','service')]" options="{'no_create': True}"/>
+                        <field name="account_id" options="{'no_create': True}"/>
+                        <field name="tax_policy"/>
+                        <field name="tax_id" invisible="tax_policy != 'included'" required="tax_policy == 'included'"/>
+                    </group>
+                    <p>Fees are final company-currency prices. Select the applicable included sales tax or explicitly choose no tax.</p>
+                </sheet>
+            </form>
+        </field>
+    </record>
+    <record id="view_plan_list" model="ir.ui.view">
+        <field name="name">coaching.fee.plan.list</field>
+        <field name="model">coaching.fee.plan</field>
+        <field name="arch" type="xml">
+            <list delete="0" duplicate="0">
+                <field name="name"/>
+                <field name="student_name"/>
+                <field name="admission_state"/>
+                <field name="partner_id"/>
+                <field name="currency_id"/>
+                <field name="net"/>
+                <field name="received"/>
+                <field name="credits"/>
+                <field name="unbilled"/>
+                <field name="outstanding"/>
+                <field name="overdue"/>
+                <field name="approved_by"/>
+            </list>
+        </field>
+    </record>
+    <record id="view_plan_form" model="ir.ui.view">
+        <field name="name">coaching.fee.plan.form</field>
+        <field name="model">coaching.fee.plan</field>
+        <field name="arch" type="xml">
+            <form delete="0" duplicate="0">
+                <header>
+                    <button type="object" name="action_approve" class="btn-primary" string="Approve plan and discount"
+                            groups="gt_coaching_centre.manager" invisible="approved_by"/>
+                    <button type="object" name="action_schedule" class="btn-primary" string="Generate installments"
+                            groups="gt_coaching_centre.finance" invisible="not approved_by or installment_ids or admission_state != 'active'"/>
+                </header>
+                <sheet>
+                    <group>
+                        <group string="Admission">
+                            <field name="admission_id" groups="gt_coaching_centre.manager" readonly="id" options="{'no_create': True}"/>
+                            <field name="name" string="Admission ID" invisible="not id"/>
+                            <field name="student_name"/>
+                            <field name="admission_state"/>
+                            <field name="company_id"/>
+                            <field name="currency_id"/>
+                            <field name="partner_id" readonly="approved_by" options="{'no_create': True}"/>
+                            <field name="structure_id" readonly="approved_by" options="{'no_create': True, 'no_open': True}"/>
+                        </group>
+                        <group string="Terms">
+                            <field name="course_fee" readonly="approved_by"/>
+                            <field name="admission_fee" readonly="approved_by"/>
+                            <field name="gross"/>
+                            <field name="discount" readonly="approved_by"/>
+                            <field name="net" string="Net after approval"/>
+                            <field name="count" readonly="approved_by"/>
+                            <field name="first_due" readonly="approved_by"/>
+                            <field name="approved_by"/>
+                            <field name="approved_at"/>
+                        </group>
+                    </group>
+                    <group string="Balances" col="6">
+                        <field name="received"/>
+                        <field name="credits"/>
+                        <field name="other"/>
+                        <field name="unbilled"/>
+                        <field name="outstanding"/>
+                        <field name="overdue"/>
+                    </group>
+                    <field name="installment_ids" nolabel="1"/>
+                </sheet>
+            </form>
+        </field>
+    </record>
+    <record id="view_installment_list" model="ir.ui.view">
+        <field name="name">coaching.installment.list</field>
+        <field name="model">coaching.installment</field>
+        <field name="arch" type="xml">
+            <list create="0" delete="0" edit="0" decoration-danger="overdue &gt; 0">
+                <field name="plan_id"/>
+                <field name="student_name"/>
+                <field name="number"/>
+                <field name="due_date"/>
+                <field name="currency_id"/>
+                <field name="amount"/>
+                <field name="received"/>
+                <field name="credits"/>
+                <field name="other"/>
+                <field name="unbilled"/>
+                <field name="outstanding"/>
+                <field name="overdue"/>
+                <field name="move_id" groups="gt_coaching_centre.finance"/>
+                <button type="object" name="action_invoice" string="Create invoice" groups="gt_coaching_centre.finance" invisible="move_id"/>
+                <button type="object" name="action_invoice" string="Open invoice" groups="gt_coaching_centre.finance" invisible="not move_id"/>
+            </list>
+        </field>
+    </record>
+    <record id="view_installment_search" model="ir.ui.view">
+        <field name="name">coaching.installment.search</field>
+        <field name="model">coaching.installment</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="plan_id"/>
+                <field name="due_date"/>
+                <field name="company_id"/>
+                <filter name="period" date="due_date" string="Due date"/>
+                <separator/>
+                <filter name="open" string="Outstanding" domain="[('outstanding','&gt;',0)]"/>
+                <filter name="late" string="Overdue" domain="[('overdue','&gt;',0)]"/>
+            </search>
+        </field>
+    </record>
+    <record id="action_structures" model="ir.actions.act_window">
+        <field name="name">Fee Structures</field>
+        <field name="res_model">coaching.fee.structure</field>
+        <field name="view_mode">list,form</field>
+    </record>
+    <record id="action_plans" model="ir.actions.act_window">
+        <field name="name">Fee Plans</field>
+        <field name="res_model">coaching.fee.plan</field>
+        <field name="view_mode">list,form</field>
+    </record>
+    <record id="action_parts" model="ir.actions.act_window">
+        <field name="name">Installments</field>
+        <field name="res_model">coaching.installment</field>
+        <field name="view_mode">list</field>
+    </record>
+    <record id="action_outstanding" model="ir.actions.act_window">
+        <field name="name">Outstanding Fees</field>
+        <field name="res_model">coaching.installment</field>
+        <field name="view_mode">list</field>
+        <field name="domain">[('outstanding','&gt;',0)]</field>
+    </record>
+    <record id="action_overdue" model="ir.actions.act_window">
+        <field name="name">Overdue Fees</field>
+        <field name="res_model">coaching.installment</field>
+        <field name="view_mode">list</field>
+        <field name="domain">[('overdue','&gt;',0)]</field>
+    </record>
+    <menuitem id="menu_fees" name="Fees" parent="menu_root" sequence="35"/>
+    <menuitem id="menu_plans" parent="menu_fees" action="action_plans" sequence="10"/>
+    <menuitem id="menu_parts" parent="menu_fees" action="action_parts" sequence="20"/>
+    <menuitem id="menu_outstanding" parent="menu_fees" action="action_outstanding" sequence="30"/>
+    <menuitem id="menu_overdue" parent="menu_fees" action="action_overdue" sequence="40"/>
+    <menuitem id="menu_structures" parent="menu_fees" action="action_structures" groups="gt_coaching_centre.finance" sequence="50"/>
+</odoo>

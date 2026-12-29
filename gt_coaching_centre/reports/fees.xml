@@ -1,0 +1,73 @@
+<odoo>
+    <record id="print_fee_statement" model="ir.actions.report">
+        <field name="name">Fee Statement</field>
+        <field name="model">coaching.fee.plan</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">gt_coaching_centre.fee_statement</field>
+        <field name="binding_model_id" ref="model_coaching_fee_plan"/>
+        <field name="group_ids" eval="[Command.set([ref('manager'),ref('finance')])]"/>
+    </record>
+    <record id="print_open_fees" model="ir.actions.report">
+        <field name="name">Outstanding and Overdue Fees</field>
+        <field name="model">coaching.installment</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">gt_coaching_centre.open_fees</field>
+        <field name="binding_model_id" ref="model_coaching_installment"/>
+        <field name="group_ids" eval="[Command.set([ref('manager'),ref('finance')])]"/>
+    </record>
+    <template id="installment_table">
+        <table class="table table-sm">
+            <thead><tr>
+                <th>Admission</th><th>Due</th><th>Currency</th><th>Fee</th><th>Received</th>
+                <th>Credits</th><th>Other</th><th>Unbilled</th><th>Open</th><th>Overdue</th>
+            </tr></thead>
+            <tbody>
+                <tr t-foreach="lines" t-as="line">
+                    <td><span t-field="line.plan_id"/> / <span t-field="line.number"/></td>
+                    <td t-field="line.due_date"/>
+                    <td t-field="line.currency_id.name"/>
+                    <td t-field="line.amount"/>
+                    <td t-field="line.received"/>
+                    <td t-field="line.credits"/>
+                    <td t-field="line.other"/>
+                    <td t-field="line.unbilled"/>
+                    <td t-field="line.outstanding"/>
+                    <td t-field="line.overdue"/>
+                </tr>
+            </tbody>
+        </table>
+    </template>
+    <template id="fee_statement">
+        <t t-call="web.html_container">
+            <t t-foreach="docs" t-as="o">
+                <t t-call="web.external_layout">
+                    <div class="page">
+                        <h2>Fee statement · <span t-field="o.name"/></h2>
+                        <p><span t-field="o.student_name"/> · <span t-field="o.partner_id"/> · <span t-field="o.admission_state"/></p>
+                        <p>Gross <span t-field="o.gross"/> · Approved discount <span t-if="o.approved_by" t-field="o.discount"/><span t-else="">0</span> · Net <span t-field="o.net"/></p>
+                        <t t-set="lines" t-value="o.installment_ids"/>
+                        <t t-call="gt_coaching_centre.installment_table"/>
+                        <p>Received <span t-field="o.received"/> · Credits <span t-field="o.credits"/> · Unbilled <span t-field="o.unbilled"/></p>
+                        <h4>Outstanding including unbilled <span t-field="o.outstanding"/></h4>
+                    </div>
+                </t>
+            </t>
+        </t>
+    </template>
+    <template id="open_fees">
+        <t t-call="web.html_container">
+            <t t-foreach="docs.mapped('plan_id')" t-as="o">
+                <t t-call="web.external_layout">
+                    <div class="page">
+                        <h2>Outstanding and overdue fees</h2>
+                        <p><span t-field="o.student_name"/> · <span t-field="o.name"/> · <span t-field="o.currency_id.name"/></p>
+                        <t t-set="lines" t-value="(docs &amp; o.installment_ids).filtered('outstanding')"/>
+                        <t t-call="gt_coaching_centre.installment_table"/>
+                        <p>Selected outstanding <span t-out="sum(lines.mapped('outstanding'))" t-options="{'widget':'monetary','display_currency':o.currency_id}"/></p>
+                        <p>Selected overdue <span t-out="sum(lines.mapped('overdue'))" t-options="{'widget':'monetary','display_currency':o.currency_id}"/></p>
+                    </div>
+                </t>
+            </t>
+        </t>
+    </template>
+</odoo>
