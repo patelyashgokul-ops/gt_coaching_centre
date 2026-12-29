@@ -11,6 +11,10 @@ class TestFees(TransactionCase):
     @classmethod
     def setUpClass(cls):
         super().setUpClass()
+        cls.setup_fees()
+
+    @classmethod
+    def setup_fees(cls):
         cls.staff, cls.teachers, _, batches, _, _ = setup_academy(cls.env)
         cls.company = cls.staff.company.sudo()
         cls.company.currency_id = cls.env.ref("base.INR")
@@ -25,6 +29,8 @@ class TestFees(TransactionCase):
             "name": "Test outstanding receipts", "code": "199988", "account_type": "asset_current",
             "reconcile": True, "company_ids": [Command.set(cls.company.ids)],
         })
+        cls.outbound = cls.bank.outbound_payment_method_line_ids[0]
+        cls.outbound.payment_account_id = cls.method.payment_account_id
         cls.income = setup["account.account"].search([
             ("company_ids", "in", cls.company.ids), ("account_type", "=", "income"),
         ], limit=1)
@@ -79,7 +85,7 @@ class TestFees(TransactionCase):
         payment = self.finance["account.payment.register"].with_context(
             active_model="account.move", active_ids=move.ids,
         ).create({
-            "journal_id": self.bank.id, "payment_method_line_id": self.method.id,
+            "journal_id": self.bank.id, "payment_method_line_id": (self.outbound if move.move_type == "out_refund" else self.method).id,
             "payment_date": self.today, "amount": amount,
         })._create_payments()
         self.assertTrue(payment.move_id)
@@ -190,3 +196,23 @@ class TestFees(TransactionCase):
         self.assertEqual(move.amount_total, 10000)
         self.assertEqual(move.amount_tax, 909.09)
         self.assertEqual(part.outstanding, 10000)
+
+    def test_outbound_refund(self):
+        plan = self.schedule()
+        move = self.invoice(plan.installment_ids[0])
+        self.pay(move, 10000)
+        credit = move._reverse_moves([{"date": self.today, "invoice_date": self.today}])
+        credit.action_post()
+        self.pay(credit, 10000)
+        self.assertEqual((plan.received, plan.refunded, plan.credits), (10000, 10000, 0))
+        self.assertEqual(plan.outstanding, 20000)
+        with self.assertRaises(ValidationError):
+            move.invoice_line_ids.write({"price_unit": 1})
+
+    def test_remove_reconciliation(self):
+        plan = self.schedule()
+        move = self.invoice(plan.installment_ids[0])
+        self.pay(move, 4000)
+        self.assertEqual(plan.received, 4000)
+        move.sudo().line_ids.filtered(lambda l: l.account_type == "asset_receivable").remove_move_reconcile()
+        self.assertEqual((plan.received, plan.outstanding), (0, 30000))

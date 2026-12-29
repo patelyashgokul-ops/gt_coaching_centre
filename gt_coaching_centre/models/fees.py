@@ -94,6 +94,7 @@ class FeePlan(models.Model):
     installment_ids = fields.One2many("coaching.installment", "plan_id", readonly=True, copy=False)
     received = fields.Monetary(compute="_balances")
     credits = fields.Monetary(compute="_balances")
+    refunded = fields.Monetary(compute="_balances", string="Cash refunded")
     other = fields.Monetary(compute="_balances", string="Other reconciliations")
     unbilled = fields.Monetary(compute="_balances")
     outstanding = fields.Monetary(compute="_balances")
@@ -115,12 +116,12 @@ class FeePlan(models.Model):
             plan.gross = plan.course_fee + plan.admission_fee
             plan.net = plan.gross - (plan.discount if plan.approved_by else 0)
 
-    @api.depends("net", "installment_ids.received", "installment_ids.credits", "installment_ids.other",
+    @api.depends("net", "installment_ids.received", "installment_ids.credits", "installment_ids.refunded", "installment_ids.other",
                  "installment_ids.unbilled", "installment_ids.outstanding", "installment_ids.overdue")
     def _balances(self):
         for plan in self:
             lines = plan.installment_ids
-            for key in ("received", "credits", "other", "unbilled", "outstanding", "overdue"):
+            for key in ("received", "credits", "refunded", "other", "unbilled", "outstanding", "overdue"):
                 plan[key] = sum(lines.mapped(key)) if lines else (plan.net if key in ("outstanding", "unbilled") else 0)
 
     def _validate_plan(self):
@@ -207,6 +208,7 @@ class Installment(models.Model):
     move_id = fields.Many2one("account.move", ondelete="restrict", readonly=True, copy=False)
     received = fields.Monetary(compute="_balances")
     credits = fields.Monetary(compute="_balances")
+    refunded = fields.Monetary(compute="_balances", string="Cash refunded")
     other = fields.Monetary(compute="_balances", string="Other reconciliations")
     unbilled = fields.Monetary(compute="_balances")
     outstanding = fields.Monetary(compute="_balances", search="_search_outstanding")
@@ -215,7 +217,9 @@ class Installment(models.Model):
     _move = models.Constraint("UNIQUE(move_id)", "Invoice already linked.")
 
     @api.depends("amount", "due_date", "move_id.state", "move_id.amount_residual",
-                 "move_id.line_ids.matched_credit_ids", "move_id.line_ids.matched_debit_ids")
+                 "move_id.line_ids.matched_credit_ids", "move_id.line_ids.matched_debit_ids",
+                 "move_id.reversal_move_ids.state", "move_id.reversal_move_ids.amount_residual")
+    @api.depends_context("tz")
     def _balances(self):
         for line in self:
             move = line.move_id.sudo()
@@ -223,7 +227,7 @@ class Installment(models.Model):
             line.unbilled = 0 if posted else line.amount
             line.outstanding = move.amount_residual if posted else line.amount
             line.overdue = line.outstanding if line.due_date < fields.Date.context_today(line) else 0
-            received = credits = 0
+            received = credits = refunded = 0
             if posted:
                 partials, _ = move._get_reconciled_invoices_partials()
                 for _, amount, counterpart in partials:
@@ -236,8 +240,20 @@ class Installment(models.Model):
                         if (payment.currency_id == line.currency_id and liquidity and counterpart in partners
                                 and not adjustments and not entry.reversal_move_ids):
                             received += amount
-                    elif entry.statement_line_id and entry.statement_line_id.amount > 0:
-                        received += amount
+                # A paid refund against a previously paid invoice is a separate
+                # cash outflow. It does not reopen the original receivable.
+                for credit in move.reversal_move_ids.filtered(
+                    lambda m: m.state == "posted" and m.move_type == "out_refund" and m.currency_id == line.currency_id
+                ):
+                    for _, amount, counterpart in credit._get_reconciled_invoices_partials()[0]:
+                        payment = counterpart.move_id.origin_payment_id
+                        if (payment and payment.payment_type == "outbound"
+                                and payment.state in ("paid", "reconciled") and payment.currency_id == line.currency_id
+                                and not counterpart.move_id.reversal_move_ids):
+                            liquidity, partners, adjustments = payment._seek_for_lines()
+                            if liquidity and counterpart in partners and not adjustments:
+                                refunded += amount
+            line.refunded = refunded
             line.received = received
             line.credits = credits
             line.other = line.currency_id.round(line.amount - line.outstanding - received - credits)
@@ -302,7 +318,8 @@ class Move(models.Model):
     _inherit = "account.move"
 
     def _fee_parts(self):
-        return self.env["coaching.installment"].sudo().search([("move_id", "in", self.ids)])
+        parts = self.env["coaching.installment"].sudo()
+        return parts.search([("move_id", "in", self.ids)]) if self else parts
 
     def _post(self, soft=True):
         parts = self._fee_parts()
@@ -312,16 +329,32 @@ class Move(models.Model):
             _serialize(self.env)
             parts.plan_id._validate_plan()
             parts._verify_invoice()
-        return super()._post(soft=soft)
+        posted = super()._post(soft=soft)
+        parts._verify_invoice()
+        return posted
 
     def write(self, vals):
         protected = {"partner_id", "company_id", "currency_id", "move_type", "invoice_payment_term_id",
                      "invoice_date_due", "invoice_date", "invoice_line_ids", "line_ids"}
         if vals.keys() & (protected | {"state", "posted_before"}):
             for part in self._fee_parts():
+                if vals.get("state") == "posted":
+                    _accountant(self.env)
+                    part._verify_invoice()
                 if part.move_id.posted_before and (vals.keys() & protected or vals.get("state") in ("draft", "cancel")
                                                    or vals.get("posted_before") is False):
                     raise ValidationError(self.env._("Use a native credit note to correct a posted fee invoice."))
+        return super().write(vals)
+
+
+class FeeMoveLine(models.Model):
+    _inherit = "account.move.line"
+
+    def write(self, vals):
+        monetary = {"price_unit", "quantity", "discount", "tax_ids", "partner_id", "account_id",
+                    "product_id", "balance", "debit", "credit", "currency_id", "amount_currency", "date_maturity"}
+        if monetary.intersection(vals) and self.sudo().move_id.filtered("posted_before")._fee_parts():
+            raise ValidationError(self.env._("Use a credit note to adjust posted fee lines."))
         return super().write(vals)
 
 

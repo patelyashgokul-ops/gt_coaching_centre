@@ -48,6 +48,7 @@
                         <t t-set="lines" t-value="o.installment_ids"/>
                         <t t-call="gt_coaching_centre.installment_table"/>
                         <p>Received <span t-field="o.received"/> · Credits <span t-field="o.credits"/> · Unbilled <span t-field="o.unbilled"/></p>
+                        <p>Cash refunded on linked credit notes <span t-field="o.refunded"/></p>
                         <h4>Outstanding including unbilled <span t-field="o.outstanding"/></h4>
                     </div>
                 </t>
