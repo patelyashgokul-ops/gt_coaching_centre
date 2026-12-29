@@ -27,6 +27,8 @@ class Exam(models.Model):
     subject_id = fields.Many2one("gt.coaching.subject", required=True, ondelete="restrict", check_company=True)
     batch_id = fields.Many2one("gt.coaching.batch", required=True, ondelete="restrict", check_company=True)
     faculty_id = fields.Many2one("gt.coaching.faculty", required=True, ondelete="restrict", check_company=True)
+    subject_options = fields.Many2many(related="course_id.subject_ids", string="Course subjects")
+    faculty_options = fields.Many2many("gt.coaching.faculty", compute="_faculty_options")
     start = fields.Datetime(string="Test time", required=True, index=True)
     maximum = fields.Float(string="Maximum marks", required=True, default=100)
     threshold = fields.Float(string="Pass marks", required=True, default=40)
@@ -40,6 +42,13 @@ class Exam(models.Model):
     published_at = fields.Datetime(readonly=True, copy=False)
     _inputs = {"name", "company_id", "type_id", "course_id", "subject_id", "batch_id",
                "faculty_id", "start", "maximum", "threshold"}
+
+    @api.depends("batch_id.faculty_ids", "faculty_id")
+    @api.depends_context("uid")
+    def _faculty_options(self):
+        coordinator = self.env.user.has_group("gt_coaching_centre.exam")
+        for exam in self:
+            exam.faculty_options = exam.batch_id.faculty_ids if coordinator else exam.faculty_id
 
     def _validate_test(self):
         for exam in self:
@@ -59,8 +68,8 @@ class Exam(models.Model):
         _serialize(self.env)
         if any(vals.keys() - self._inputs for vals in vals_list):
             raise ValidationError(self.env._("Schedule a new test before entering results."))
-        exams = super(Exam, self.with_context({k: v for k, v in self.env.context.items()
-                                             if not k.startswith("default_") or k[8:] in self._inputs})).create(vals_list)
+        context = {k: v for k, v in self.env.context.items() if not k.startswith("default_") or k[8:] in self._inputs}
+        exams = super(Exam, self.with_context(context)).create(vals_list)
         exams._validate_test()
         return exams.with_env(self.env)
 
@@ -155,7 +164,8 @@ class Result(models.Model):
     entry = fields.Char(string="Marks or A", help="Leave blank for missing. Enter 0 for zero or A for absent.")
     outcome = fields.Selection([("missing", "Missing"), ("absent", "Absent"), ("pass", "Pass"), ("fail", "Fail")],
                                compute="_compute_score", store=True)
-    percentage = fields.Float(compute="_compute_score", store=True, digits=(16, 2))
+    percentage = fields.Float(string="Numeric percentage", compute="_compute_score", store=True,
+                              digits=(16, 2), aggregator=False)
     rate = fields.Char(compute="_compute_rate", string="Percentage")
     _unique_result = models.Constraint("UNIQUE(exam_id, admission_id)", "Only one result per test and admission.")
 
@@ -194,8 +204,11 @@ class Result(models.Model):
         _serialize(self.env)
         for exam in self.exam_id:
             exam._assigned()
-        entries = {line._normalize_entry(vals["entry"]) for line in self}
-        return super().write({"entry": entries.pop()})
+        # Validate every target before writing a bulk selection with different maxima.
+        entry = self[0]._normalize_entry(vals["entry"])
+        for line in self[1:]:
+            line._normalize_entry(entry)
+        return super().write({"entry": entry})
 
     def action_correct(self):
         self.ensure_one()

@@ -60,8 +60,10 @@
                         <group>
                             <field name="course_id" readonly="state != 'scheduled'"/>
                             <field name="batch_id" readonly="state != 'scheduled'" domain="[('course_id','=',course_id)]"/>
-                            <field name="subject_id" readonly="state != 'scheduled'"/>
-                            <field name="faculty_id" readonly="state != 'scheduled'"/>
+                            <field name="subject_options" invisible="1"/>
+                            <field name="faculty_options" invisible="1"/>
+                            <field name="subject_id" domain="[('id','in',subject_options)]" readonly="state != 'scheduled'"/>
+                            <field name="faculty_id" domain="[('id','in',faculty_options)]" readonly="state != 'scheduled'"/>
                         </group>
                     </group>
                     <group invisible="not reviewed_by">

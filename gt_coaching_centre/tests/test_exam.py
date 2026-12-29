@@ -212,3 +212,16 @@ class TestExam(TransactionCase):
                 self.assertIn(expected, html)
         with self.assertRaises(AccessError):
             report.with_user(self.other)._render_qweb_html(name, lines.ids)
+
+    def test_bulk_validation_and_assigned_scope(self):
+        exam, lines = self.conduct()
+        _, smaller = self.conduct(maximum=25, threshold=10)
+        with self.assertRaises(ValidationError):
+            (lines | smaller).write({"entry": "30"})
+        self.assertFalse(any((lines | smaller).mapped("entry")))
+        self.assertEqual(exam.with_user(self.teacher).faculty_options, self.teachers[0])
+        self.assertEqual(exam.faculty_options, self.teachers)
+        other_test, _ = self.conduct(faculty_id=self.teachers[1].id)
+        with self.assertRaises(AccessError):
+            (lines | other_test.result_ids.with_user(self.teacher)).write({"entry": "10"})
+        self.assertFalse(any(lines.mapped("entry")))
