@@ -43,3 +43,172 @@ class TestExam(TransactionCase):
         self.now = timer.start()
         self.addCleanup(timer.stop)
 
+    def conduct(self, **changes):
+        exam = self.exams.create(dict(self.schedule, **changes))
+        exam.action_conduct()
+        return exam, exam.result_ids.with_user(self.teacher)
+
+    def test_form_and_bulk_entry(self):
+        with Form(self.exams) as form:
+            form.name = "Monthly evaluation"
+            form.type_id = self.kind
+            form.course_id = self.batches[0].course_id.with_user(self.coordinator)
+            form.batch_id = self.batches[0].with_user(self.coordinator)
+            form.subject_id = self.staff["gt.coaching.subject"].browse(self.vals["subject_id"]).with_user(self.coordinator)
+            form.faculty_id = self.teachers[0].with_user(self.coordinator)
+            form.start = self.start
+            form.maximum = 50
+            form.threshold = 20
+        exam = form.record
+        exam.action_conduct()
+        action = exam.with_user(self.teacher).action_marks()
+        lines = self.staff["coaching.result"].with_user(self.teacher).search(action["domain"])
+        self.assertEqual(len(lines), 2)
+        lines.write({"entry": "36"})
+        self.assertEqual(lines.mapped("rate"), ["72.00%", "72.00%"])
+        self.assertEqual(lines.mapped("outcome"), ["pass", "pass"])
+        exam.action_review()
+        exam.action_publish()
+        self.assertEqual((exam.reviewed_by, exam.published_by), (self.coordinator, self.coordinator))
+        self.assertTrue(exam.published_at)
+
+    def test_threshold_and_review(self):
+        exam, lines = self.conduct()
+        lines[0].entry = "40"
+        lines[1].entry = "39"
+        self.assertEqual(lines.mapped("outcome"), ["pass", "fail"])
+        with self.assertRaises(ValidationError):
+            exam.action_publish()
+        exam.action_review()
+        with self.assertRaises(ValidationError):
+            lines.write({"entry": "100"})
+        exam.action_return()
+        self.assertFalse(exam.reviewed_by)
+        lines[0].entry = "40.5"
+        exam.action_review()
+        exam.action_publish()
+        with self.assertRaises(ValidationError):
+            exam.action_return()
+        with self.assertRaises(ValidationError):
+            lines[0].entry = "42"
+
+    def test_missing_zero_absence(self):
+        exam, lines = self.conduct()
+        lines[0].entry = "0"
+        self.assertEqual(lines.mapped("outcome"), ["fail", "missing"])
+        self.assertEqual(lines.mapped("rate"), ["0.00%", "N/A"])
+        with self.assertRaises(ValidationError):
+            exam.action_review()
+        lines[1].entry = "a"
+        self.assertEqual(lines[1].outcome, "absent")
+        self.assertEqual(lines[1].rate, "N/A")
+        exam.action_review()
+        exam.action_publish()
+
+    def test_invalid_schedule(self):
+        for changes in ({"maximum": 0}, {"maximum": -5}, {"threshold": -1}, {"threshold": 101},
+                        {"start": datetime(2019, 1, 1)}, {"state": "published"}):
+            with self.assertRaises(ValidationError), self.env.cr.savepoint():
+                self.exams.create(dict(self.schedule, **changes))
+        exam = self.exams.with_context(default_state="published").create(self.schedule)
+        self.assertEqual(exam.state, "scheduled")
+        self.batches[0].write({"faculty_ids": [Command.set(self.teachers[1].ids)]})
+        with self.assertRaises(ValidationError):
+            exam.action_conduct()
+
+    def test_bounds_and_immutable_roster(self):
+        exam, lines = self.conduct()
+        for invalid in ("-1", "100.01", "nan", "inf", "1e9", "bad"):
+            with self.assertRaises(ValidationError):
+                lines.write({"entry": invalid})
+        lines.write({"entry": "100"})
+        self.assertEqual(lines[0].rate, "100.00%")
+        for changes in ({"maximum": 105}, {"state": "published"}, {"result_ids": [Command.clear()]},
+                        {"batch_id": self.batches[1].id}):
+            with self.assertRaises(ValidationError):
+                exam.write(changes)
+        with self.assertRaises(ValidationError):
+            exam.action_conduct()
+        with self.assertRaises(ValidationError):
+            lines.write({"reference": "Other"})
+        with self.assertRaises(AccessError):
+            lines.unlink()
+        with self.assertRaises(AccessError):
+            lines[0].copy()
+        self.assertEqual(len(exam.result_ids), 2)
+
+    def test_test_time_membership(self):
+        self.now.return_value = self.start + timedelta(minutes=10)
+        self.admissions[0]._close("completed", "Term end")
+        _, first = self.conduct()
+        _, second = self.conduct(start=self.now.return_value)
+        self.assertEqual(first.sudo().membership_id, self.admissions.membership_ids)
+        self.assertEqual(first.batch_id, self.batches[0])
+        self.assertEqual(second.name, "Riya Shah")
+        for when in (self.start - timedelta(seconds=1), self.start + timedelta(days=1)):
+            with self.assertRaises(ValidationError):
+                self.conduct(start=when)
+
+    def test_access(self):
+        exam, lines = self.conduct()
+        with self.assertRaises(AccessError):
+            exam.with_user(self.other).action_marks()
+        with self.assertRaises(AccessError):
+            lines.with_user(self.other).read(["entry"])
+        with self.assertRaises(AccessError):
+            lines.with_user(self.other).write({"entry": "36"})
+        with self.assertRaises(AccessError):
+            lines.read(["membership_id"])
+        with self.assertRaises(AccessError):
+            exam.result_ids.write({"entry": "36"})
+        with self.assertRaises(AccessError):
+            exam.with_user(self.teacher).action_review()
+        with self.assertRaises(AccessError):
+            lines.with_context(allowed_company_ids=self.env.company.ids).read(["name"])
+        with self.assertRaises(AccessError):
+            self.exams.with_user(self.teacher).create(self.schedule)
+
+    def test_correction_and_audit(self):
+        exam, lines = self.conduct()
+        lines.write({"entry": "39"})
+        exam.action_review()
+        exam.action_publish()
+        with self.assertRaises(AccessError):
+            lines[0].action_correct()
+        with self.assertRaises(AccessError):
+            exam.result_ids[0].action_correct()
+        result = lines[0].with_user(self.staff.user)
+        action = result.action_correct()
+        wizard = self.staff[action["res_model"]].with_context(**action["context"]).create({
+            "entry": "40", "reason": " ",
+        })
+        with self.assertRaises(ValidationError):
+            wizard.action_apply()
+        wizard.reason = "Rechecked answer sheet"
+        wizard.action_apply()
+        self.assertEqual(result.outcome, "pass")
+        self.assertEqual(exam.state, "published")
+        event = self.staff["coaching.result.event"].search([("result_id", "=", result.id)])
+        self.assertEqual((event.previous, event.replacement, event.reason, event.actor_id),
+                         ("39", "40", wizard.reason, self.staff.user))
+        with self.assertRaises(AccessError):
+            event.write({"reason": "Changed"})
+        with self.assertRaises(ValidationError):
+            wizard.action_apply()
+
+    def test_report(self):
+        exam, lines = self.conduct(maximum=50, threshold=20)
+        lines[0].entry = "36"
+        lines[1].entry = "A"
+        report = self.staff["ir.actions.report"]
+        name = "gt_coaching_centre.print_results"
+        with self.assertRaises(ValidationError):
+            report._render_qweb_html(name, lines.ids)
+        exam.action_review()
+        exam.action_publish()
+        for user in (self.staff.user, self.teacher, self.coordinator):
+            html, _ = report.with_user(user)._render_qweb_html(name, lines.ids)
+            for expected in (b"Aryan Patel", b"72.00%", b"Absent"):
+                self.assertIn(expected, html)
+        with self.assertRaises(AccessError):
+            report.with_user(self.other)._render_qweb_html(name, lines.ids)
