@@ -91,6 +91,9 @@ class Progress(models.TransientModel):
             if (att and (att.register_id.state != "confirmed" or att.register_id.booking_id.state != "scheduled")
                     or result and result.exam_id.state != "published"):
                 raise ValidationError(self.env._("Only confirmed classes and published results are eligible."))
+            teacher = att.register_id.booking_id.faculty_id if att else result.exam_id.faculty_id
+            if not manager and teacher.user_id != self.env.user:
+                raise AccessError(self.env._("Choose a class or test assigned to you."))
             # Faculty never receive access to the admission or private student profile.
             admission = line.sudo().admission_id
         if admission.company_id not in self.env.companies:
@@ -153,6 +156,10 @@ class Progress(models.TransientModel):
         attendance = common + [("register_id.state", "=", "confirmed"),
                                ("register_id.booking_id.state", "=", "scheduled")]
         results = common + [("exam_id.state", "=", "published")]
+        # Other roles can grant broader read ACLs than the teaching assignment.
+        if not self.env.user.has_group("gt_coaching_centre.manager"):
+            attendance.append(("register_id.booking_id.faculty_id.user_id", "=", self.env.uid))
+            results.append(("exam_id.faculty_id.user_id", "=", self.env.uid))
         if self.subject_id:
             attendance.append(("register_id.booking_id.subject_id", "=", self.subject_id.id))
             results.append(("subject_id", "=", self.subject_id.id))
@@ -231,7 +238,7 @@ class Progress(models.TransientModel):
     def _preview(self):
         for wizard in self:
             wizard.preview = self.env["ir.qweb"]._render(
-                "gt_coaching_centre.progress_content", {"data": wizard._data()}
+                "gt_coaching_centre.progress_content", {"progress": wizard._data()}
             ) if wizard.id else False
 
     def action_refresh(self):

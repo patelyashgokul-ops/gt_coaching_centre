@@ -12,25 +12,23 @@
             <t t-set="company" t-value="progress['company']"/>
             <t t-call="web.external_layout">
                 <div class="page">
-                    <t t-call="gt_coaching_centre.progress_content">
-                        <t t-set="data" t-value="progress"/>
-                    </t>
+                    <t t-call="gt_coaching_centre.progress_content"/>
                 </div>
             </t>
         </t>
     </template>
     <template id="progress_content">
         <div style="color:#14253D;font-size:13px;">
-            <t t-set="total" t-value="data['total']"/>
-            <h3 style="color:#14253D;">Student progress · <span t-out="data['student']"/></h3>
-            <p><strong t-out="data['company'].name"/> · <span t-out="data['course']"/> · <span t-out="data['reference']"/></p>
-            <p><span t-out="data['subject'] or 'All subjects'"/> · <span t-out="data['from'] or 'Beginning'"/> to <span t-out="data['to'] or 'Latest'"/> (<span t-out="data['timezone']"/>)</p>
+            <t t-set="total" t-value="progress['total']"/>
+            <h3 style="color:#14253D;">Student progress · <span t-out="progress['student']"/></h3>
+            <p><strong t-out="progress['company'].name"/> · <span t-out="progress['course']"/> · <span t-out="progress['reference']"/></p>
+            <p><span t-out="progress['subject'] or 'All subjects'"/> · <span t-out="progress['from'] or 'Beginning'"/> to <span t-out="progress['to'] or 'Latest'"/> (<span t-out="progress['timezone']"/>)</p>
             <table class="table table-sm" style="width:100%;background-color:#F9F7F0;">
                 <thead><tr><th>Attendance</th><th>Test average</th><th>Batch average</th><th>Passed</th><th>Failed</th><th>Absent tests</th></tr></thead>
                 <tbody><tr style="font-size:16px;font-weight:bold;">
                     <td t-out="total['attendance']"/>
                     <td t-out="total['average']"/>
-                    <td t-out="data['batch_rate']"/>
+                    <td t-out="progress['batch_rate']"/>
                     <td t-out="total['passed']"/>
                     <td t-out="total['failed']"/>
                     <td t-out="total['absent']"/>
@@ -38,9 +36,9 @@
             </table>
             <p>Attended <span t-out="total['attended']"/> of <span t-out="total['counted']"/> counted classes · <span t-out="total['class_absent']"/> absent · <span t-out="total['excused']"/> excused</p>
             <h5>Subject summary</h5>
-            <table class="table table-sm" t-if="data['subjects']">
+            <table class="table table-sm" t-if="progress['subjects']">
                 <thead><tr><th>Subject</th><th>Attendance</th><th>Average</th><th>Passed</th><th>Failed</th><th>Absent tests</th></tr></thead>
-                <tbody><tr t-foreach="data['subjects']" t-as="row">
+                <tbody><tr t-foreach="progress['subjects']" t-as="row">
                     <td t-out="row['name']"/>
                     <td t-out="row['attendance']"/>
                     <td t-out="row['average']"/>
@@ -51,9 +49,9 @@
             </table>
             <p t-else="">No confirmed classes or published tests in this selection.</p>
             <h5>Attendance by batch</h5>
-            <table class="table table-sm" t-if="data['batches']">
+            <table class="table table-sm" t-if="progress['batches']">
                 <thead><tr><th>Original batch</th><th>First class</th><th>Last class</th><th>Attended</th><th>Absent</th><th>Excused</th><th>Rate</th></tr></thead>
-                <tbody><tr t-foreach="data['batches']" t-as="row">
+                <tbody><tr t-foreach="progress['batches']" t-as="row">
                     <td t-out="row['name']"/>
                     <td t-out="row['first']"/>
                     <td t-out="row['last']"/>
@@ -65,9 +63,9 @@
             </table>
             <p t-else="">No confirmed classes.</p>
             <h5>Test trend</h5>
-            <table class="table table-sm" t-if="data['trend']" style="font-size:12px;">
+            <table class="table table-sm" t-if="progress['trend']" style="font-size:12px;">
                 <thead><tr><th>Date</th><th>Test / subject</th><th>Original batch</th><th>Marks</th><th>Result</th><th>Score</th><th>Change</th><th>Batch</th></tr></thead>
-                <tbody><tr t-foreach="data['trend']" t-as="row">
+                <tbody><tr t-foreach="progress['trend']" t-as="row">
                     <td t-out="row['date']"/>
                     <td><strong t-out="row['test']"/><br/><span t-out="row['subject']"/></td>
                     <td t-out="row['batch']"/>
@@ -78,8 +76,8 @@
             </table>
             <p t-else="">No published tests.</p>
             <h5>Faculty remarks</h5>
-            <p t-if="not data['remarks']">No remarks for this selection.</p>
-            <p t-foreach="data['remarks']" t-as="note">
+            <p t-if="not progress['remarks']">No remarks for this selection.</p>
+            <p t-foreach="progress['remarks']" t-as="note">
                 <strong t-out="note['author']"/> · <span t-out="note['subject']"/> · <span t-out="note['date']"/><br/>
                 <span t-out="note['text']" style="white-space:pre-wrap;overflow-wrap:anywhere;"/>
             </p>

@@ -190,3 +190,20 @@ class TestProgress(TransactionCase):
             wizard.with_context(allowed_company_ids=self.env.company.ids)._data()
         with self.assertRaises(ValidationError):
             wizard.admission_id = self.second
+
+    def test_combined_exam_and_faculty_roles(self):
+        teacher = self.teachers[0].user_id
+        teacher.sudo().write({"group_ids": [Command.link(self.env.ref("gt_coaching_centre.exam").id)]})
+        self.assertEqual(open_progress(self.first)._data()["total"]["average"], "68.00%")
+        with self.assertRaises(AccessError), self.env.cr.savepoint():
+            open_progress(self.third.with_user(teacher))
+
+    def test_company_date_boundaries(self):
+        self.staff.company.sudo().partner_id.tz = "America/Los_Angeles"
+        wizard = open_progress(self.aryan)
+        wizard.write({"date_from": "2028-01-03", "date_to": "2028-01-03"})
+        data = wizard._data()
+        self.assertEqual(data["total"]["counted"], 25)
+        self.assertEqual(data["total"]["absent"], 0)
+        self.assertEqual(data["total"]["average"], "74.00%")
+        self.assertEqual(data["timezone"], "America/Los_Angeles")
