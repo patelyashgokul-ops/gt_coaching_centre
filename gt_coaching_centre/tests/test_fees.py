@@ -168,3 +168,25 @@ class TestFees(TransactionCase):
             self.assertIn(b"INR", html)
             with self.assertRaises(AccessError):
                 report.with_user(self.teachers[0].user_id)._render_qweb_html("gt_coaching_centre." + name, docs.ids)
+
+    def test_draft_change_rejected_at_post(self):
+        part = self.schedule().installment_ids[0]
+        part.action_invoice()
+        part.move_id.invoice_line_ids.price_unit = 9999
+        with self.assertRaises(ValidationError):
+            part.move_id.action_post()
+        self.assertEqual(part.move_id.state, "draft")
+        self.assertEqual(part.unbilled, 10000)
+
+    def test_included_tax(self):
+        tax = self.env["account.tax"].with_company(self.company).create({
+            "name": "Test 10 percent included", "amount": 10, "amount_type": "percent",
+            "type_tax_use": "sale", "price_include_override": "tax_included",
+            "company_id": self.company.id,
+        })
+        self.structure.write({"tax_policy": "included", "tax_id": tax.id})
+        part = self.schedule().installment_ids[0]
+        move = self.invoice(part)
+        self.assertEqual(move.amount_total, 10000)
+        self.assertEqual(move.amount_tax, 909.09)
+        self.assertEqual(part.outstanding, 10000)

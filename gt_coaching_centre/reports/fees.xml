@@ -24,15 +24,15 @@
             <tbody>
                 <tr t-foreach="lines" t-as="line">
                     <td><span t-field="line.plan_id"/> / <span t-field="line.number"/></td>
-                    <td t-field="line.due_date"/>
-                    <td t-field="line.currency_id.name"/>
-                    <td t-field="line.amount"/>
-                    <td t-field="line.received"/>
-                    <td t-field="line.credits"/>
-                    <td t-field="line.other"/>
-                    <td t-field="line.unbilled"/>
-                    <td t-field="line.outstanding"/>
-                    <td t-field="line.overdue"/>
+                    <td><span t-field="line.due_date"/></td>
+                    <td><span t-field="line.currency_id.name"/></td>
+                    <td><span t-field="line.amount"/></td>
+                    <td><span t-field="line.received"/></td>
+                    <td><span t-field="line.credits"/></td>
+                    <td><span t-field="line.other"/></td>
+                    <td><span t-field="line.unbilled"/></td>
+                    <td><span t-field="line.outstanding"/></td>
+                    <td><span t-field="line.overdue"/></td>
                 </tr>
             </tbody>
         </table>
@@ -71,3 +71,4 @@
         </t>
     </template>
 </odoo>
+

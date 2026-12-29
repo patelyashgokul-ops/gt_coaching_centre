@@ -323,3 +323,23 @@ class Move(models.Model):
                                                    or vals.get("posted_before") is False):
                     raise ValidationError(self.env._("Use a native credit note to correct a posted fee invoice."))
         return super().write(vals)
+
+
+class StatementReport(models.AbstractModel):
+    _name = "report.gt_coaching_centre.fee_statement"
+    _description = "Coaching fee statement"
+
+    def _get_report_values(self, docids, data=None):
+        docs = self.env["coaching.fee.plan"].browse(docids)
+        docs.check_access("read")
+        return {"docs": docs, "doc_model": docs._name, "doc_ids": docs.ids}
+
+
+class OpenFeeReport(models.AbstractModel):
+    _name = "report.gt_coaching_centre.open_fees"
+    _description = "Coaching outstanding fees"
+
+    def _get_report_values(self, docids, data=None):
+        docs = self.env["coaching.installment"].browse(docids)
+        docs.check_access("read")
+        return {"docs": docs, "doc_model": docs._name, "doc_ids": docs.ids}
