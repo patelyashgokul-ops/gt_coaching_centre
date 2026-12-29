@@ -1,7 +1,7 @@
 from datetime import timedelta
 
 from odoo import Command, fields
-from odoo.exceptions import AccessError, UserError, ValidationError
+from odoo.exceptions import AccessError, ValidationError
 from odoo.tests import Form
 from odoo.tests.common import TransactionCase, new_test_user
 
@@ -178,3 +178,37 @@ class TestAdmission(TransactionCase):
         self.batches[1].write({"start_date": "2090-01-01"})
         with self.assertRaises(ValidationError):
             self.model.create(dict(self.values, batch_id=self.batches[1].id))
+
+    def test_cancel_draft_retry_and_invalid_fee(self):
+        self.lead.action_handoff()
+        source = self.staff["gt.coaching.handoff"].search([])
+        self.assertEqual(self.student.admission_count, 0)
+        original = self.model.create(dict(self.values, handoff_id=source.id))
+        self.assertEqual(self.student.admission_count, 1)
+        original._close("cancelled", "Incorrect initial selection")
+        self.assertFalse(original.membership_ids)
+        self.assertEqual(self.lead.stage, "interested")
+        self.assertFalse(source.action_draft()["res_id"])
+        replacement = self.model.create(dict(self.values, handoff_id=source.id))
+        replacement.action_confirm()
+        self.assertEqual(self.student.admission_count, 2)
+        self.assertEqual(source.action_draft()["res_id"], replacement.id)
+        self.assertEqual(self.batch.occupied, 1)
+        for value in (None, -0.001, "bad", float("inf")):
+            with self.assertRaises(ValidationError):
+                self.drafts.create(dict(self.values, agreed_fee=value))
+
+    def test_stale_source_rollback(self):
+        self.lead.action_handoff()
+        source = self.staff["gt.coaching.handoff"].search([])
+        draft = self.model.create(dict(self.values, handoff_id=source.id))
+        with self.assertRaises(ValidationError):
+            self.lead.write({"course_id": self.course.id})
+        with self.assertRaises(ValidationError):
+            self.lead.write({"stage": "lost", "lost_reason": "No longer interested"})
+        self.batch.action_archive()
+        with self.assertRaises(ValidationError):
+            draft.action_confirm()
+        self.assertEqual(self.lead.stage, "interested")
+        self.assertEqual(draft.state, "draft")
+        self.assertFalse(draft.membership_ids)

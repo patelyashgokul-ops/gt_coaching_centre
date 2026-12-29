@@ -119,7 +119,9 @@ class Batch(models.Model):
         for batch in self.with_context(active_test=False):
             if batch.start_date > batch.end_date or batch.capacity <= 0 or batch.available < 0:
                 raise ValidationError(self.env._("Check batch dates and enter a positive capacity covering occupied seats."))
-            if any(not batch._covers(m.start, m.end) for m in batch.sudo().membership_ids):
+            # A late administrative closure must still release a seat after the term ends.
+            if any(not batch._covers(m.start, None if m.admission_id else m.end)
+                   for m in batch.sudo().membership_ids):
                 raise ValidationError(self.env._("Batch dates must cover all recorded membership periods."))
             if not batch.active:
                 if batch.occupied:

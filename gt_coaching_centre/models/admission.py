@@ -116,7 +116,12 @@ class Admission(models.Model):
     @api.model
     def _check_fee(self, vals):
         if "agreed_fee" in vals:
-            fee = float(vals["agreed_fee"] or 0)
+            if vals["agreed_fee"] is None or vals["agreed_fee"] is False:
+                raise ValidationError(self.env._("Enter the agreed fee."))
+            try:
+                fee = float(vals["agreed_fee"])
+            except (ValueError, TypeError, OverflowError) as exc:
+                raise ValidationError(self.env._("Enter a numeric fee.")) from exc
             if not math.isfinite(fee) or fee < 0:
                 raise ValidationError(self.env._("Enter a nonnegative agreed fee."))
 
@@ -278,9 +283,10 @@ class AdmissionLinks(models.AbstractModel):
         field = "student_id" if self._name == "coaching.student" else "batch_id"
         return [(field, "=", self.id)]
 
+    @api.depends("admission_ids")
     def _compute_admission_count(self):
         for record in self:
-            record.admission_count = self.env["coaching.admission"].search_count(record._admission_domain())
+            record.admission_count = len(record.admission_ids)
 
     def action_admissions(self):
         self.ensure_one()
@@ -299,6 +305,9 @@ class Student(models.Model):
     _name = "coaching.student"
     _inherit = ["coaching.student", "coaching.admission.links"]
 
+    admission_ids = fields.One2many("coaching.admission", "student_id", readonly=True, copy=False,
+                                     groups="gt_coaching_centre.manager,gt_coaching_centre.receptionist")
+
     def write(self, vals):
         if "active" in vals and not vals["active"]:
             self.check_access("write")
@@ -313,3 +322,6 @@ class Student(models.Model):
 class Batch(models.Model):
     _name = "gt.coaching.batch"
     _inherit = ["gt.coaching.batch", "coaching.admission.links"]
+
+    admission_ids = fields.One2many("coaching.admission", "batch_id", readonly=True, copy=False,
+                                     groups="gt_coaching_centre.manager,gt_coaching_centre.receptionist")
