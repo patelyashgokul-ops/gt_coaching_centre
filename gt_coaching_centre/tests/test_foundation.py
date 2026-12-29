@@ -136,6 +136,22 @@ class TestFoundation(TransactionCase):
         with self.assertRaises(ValidationError):
             settings.write({"session_id": self.session.id})
 
+    def test_menu_and_form_access(self):
+        ref = self.env.ref
+        for role in self.users:
+            model = self.as_role("course", role)
+            visible = model.env["ir.ui.menu"]._visible_menu_ids()
+            for menu, expected in (
+                ("menu_course", role != "staff"),
+                ("menu_settings", role in ("admin", "manager")),
+                ("menu_roles", role == "admin"),
+                ("menu_overview", False),
+            ):
+                self.assertEqual(ref("gt_coaching_centre." + menu).id in visible, expected, (role, menu))
+            if role != "staff":
+                arch = model.get_view(view_type="form")["arch"]
+                self.assertEqual("standard_fee" in arch, role in ("admin", "manager", "finance"))
+
     def test_role_assignment(self):
         target = self.users["staff"]
         wizard = self.as_role("role.assignment", "admin").create({"user_id": target.id, "role": "finance"})

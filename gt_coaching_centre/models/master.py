@@ -36,7 +36,8 @@ class Master(models.AbstractModel):
     def write(self, vals):
         if "company_id" in vals and any(r.company_id.id != vals["company_id"] for r in self):
             raise ValidationError(self.env._("Create a separate record for the other company."))
-        if vals.get("active", True) is False:
+        if "active" in vals and not vals["active"]:
+            self.check_access("write")
             self._check_archive()
         return super().write(self._normalize(vals))
 
