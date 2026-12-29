@@ -39,6 +39,9 @@ class ScheduleGuard(models.AbstractModel):
         self._validate_schedule()
         return result
 
+    def _validate_schedule(self):
+        raise NotImplementedError
+
     def _check_bookings(self, field):
         self.env["gt.coaching.booking"].sudo().search([
             (field, "in", self.ids), ("state", "=", "scheduled"),
@@ -61,7 +64,7 @@ class Faculty(models.Model):
             if teacher.active and (not user.active or user.share or not user.has_group("gt_coaching_centre.faculty")
                                    or not teacher.subject_ids or any(not s.active for s in teacher.subject_ids)):
                 raise ValidationError(self.env._("Choose an active Faculty user and active teaching subjects."))
-        self.env["gt.coaching.batch"].search([("faculty_ids", "in", self.ids)])._validate_schedule()
+        self.env["gt.coaching.batch"].search([("faculty_ids", "in", self.ids), ("active", "=", True)])._validate_schedule()
         self._check_bookings("faculty_id")
 
     def write(self, vals):
@@ -105,10 +108,19 @@ class Batch(models.Model):
             batch.occupied = sum(m.start <= now and (not m.end or now < m.end) for m in batch.membership_ids)
             batch.available = batch.capacity - batch.occupied
 
+    def _covers(self, start, end=None):
+        self.ensure_one()
+        zone = pytz.timezone(self.company_id.partner_id.tz or "UTC")
+        first = pytz.UTC.localize(start).astimezone(zone).date()
+        last = pytz.UTC.localize(end - timedelta(microseconds=1)).astimezone(zone).date() if end else first
+        return self.start_date <= first <= last <= self.end_date
+
     def _validate_schedule(self):
         for batch in self.with_context(active_test=False):
             if batch.start_date > batch.end_date or batch.capacity <= 0 or batch.available < 0:
                 raise ValidationError(self.env._("Check batch dates and enter a positive capacity covering occupied seats."))
+            if any(not batch._covers(m.start, m.end) for m in batch.sudo().membership_ids):
+                raise ValidationError(self.env._("Batch dates must cover all recorded membership periods."))
             if not batch.active:
                 if batch.occupied:
                     raise ValidationError(self.env._("Close active memberships before archiving the batch."))
@@ -136,6 +148,11 @@ class Membership(models.Model):
     student_id = fields.Many2one("coaching.student", required=True, check_company=True, ondelete="restrict")
     start = fields.Datetime(required=True, default=fields.Datetime.now)
     end = fields.Datetime()
+
+    def write(self, vals):
+        if set(vals) - {"end"} or not vals.get("end") or any(self.mapped("end")):
+            raise ValidationError(self.env._("Only an open membership can be closed. Keep previous periods intact."))
+        return super().write(vals)
 
     def _validate_schedule(self):
         for period in self:
@@ -226,10 +243,7 @@ class Booking(models.Model):
                     and slot.subject_id in slot.course_id.subject_ids and slot.subject_id in teacher.subject_ids):
                 raise ValidationError(self.env._("Choose an active room and a subject taught by this faculty member on the course."))
             if batch:
-                zone = pytz.timezone(slot.company_id.partner_id.tz or "UTC")
-                first = pytz.UTC.localize(slot.start).astimezone(zone).date()
-                last = pytz.UTC.localize(slot.end - timedelta(microseconds=1)).astimezone(zone).date()
-                if not batch.active or teacher not in batch.faculty_ids or first < batch.start_date or last > batch.end_date:
+                if not batch.active or teacher not in batch.faculty_ids or not batch._covers(slot.start, slot.end):
                     raise ValidationError(self.env._("Check batch dates, status and assigned faculty."))
                 if slot.room_id.capacity < batch.capacity:
                     raise ValidationError(self.env._("Choose a room large enough for the full batch capacity."))

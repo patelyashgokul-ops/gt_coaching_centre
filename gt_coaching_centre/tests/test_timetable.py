@@ -131,7 +131,11 @@ class TestTimetable(TransactionCase):
             periods.sudo().create(dict(vals, student_id=students[1].id))
         with self.assertRaises(ValidationError):
             batch.action_archive()
+        with self.assertRaises(ValidationError):
+            active.write({"student_id": students[1].id})
         active.end = now
+        with self.assertRaises(ValidationError):
+            active.write({"end": False})
         self.assertEqual((batch.occupied, batch.available), (0, 1))
 
     def test_boundaries(self):
