@@ -30,6 +30,9 @@ class Enquiry(models.Model):
     _description = "Student enquiry"
     _check_company_auto = True
     _order = "followup_at, id desc"
+    # Match the first page of the company and assigned-counsellor queues.
+    _company_queue_idx = models.Index("(company_id, followup_at, id DESC)")
+    _counselor_queue_idx = models.Index("(company_id, counselor_id, followup_at, id DESC)")
 
     company_id = fields.Many2one("res.company", required=True, default=lambda self: self.env.company, index=True)
     name = fields.Char(string="Prospective student", required=True)

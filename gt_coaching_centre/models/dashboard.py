@@ -54,12 +54,14 @@ class Dashboard(models.AbstractModel):
         today = pytz.UTC.localize(now).astimezone(zone).date()
         env = self.with_company(company).with_context(tz=zone.zone, allowed_company_ids=company.ids).env
         base = [("company_id", "=", company.id)]
-        courses = env["gt.coaching.course"].search(base)
+        courses = env["gt.coaching.course"].search_fetch(base, ["name"])
         course = selected("course", courses)
-        sessions = env["gt.coaching.session"].search(base)
+        sessions = env["gt.coaching.session"].search_fetch(base, ["name", "start_date", "end_date"])
         session = selected("session", sessions)
         batch_domain = base + ([("course_id", "=", course.id)] if course else [])
-        batches = env["gt.coaching.batch"].search(batch_domain) if intake or testing else env["gt.coaching.batch"]
+        batches = env["gt.coaching.batch"]
+        if intake or testing:
+            batches = batches.search_fetch(batch_domain, ["name", "start_date", "end_date", "capacity"])
         batch = selected("batch", batches)
 
         def parse(key, default):
@@ -144,7 +146,8 @@ class Dashboard(models.AbstractModel):
             current = batch_domain + [("start_date", "<=", today.isoformat()), ("end_date", ">=", today.isoformat())]
             if batch:
                 current.append(("id", "=", batch.id))
-            running = env["gt.coaching.batch"].search(current)
+            # Reuse the access-checked choices and their prefetched dates.
+            running = (batch or batches).filtered(lambda row: row.start_date <= today <= row.end_date)
             card("batches", env._("Active batches"), running._name, current, "th-large", len(running))
             card("seats", env._("Free seats"), running._name, current, "ticket", sum(running.mapped("available")),
                  "analysis_occupancy_list", False, env._("Across active batches"))

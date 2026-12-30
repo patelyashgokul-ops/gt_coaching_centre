@@ -1,5 +1,11 @@
 # Change log
 
+## 20.0.1.0.21 · Release candidate
+
+- Added indexes for company and counsellor enquiry lists.
+- Reused dashboard filter data and grouped current membership counts to reduce database work.
+- Added regression tests for queue order, assignment and seat counts.
+
 ## 20.0.1.0.20 · Release candidate
 
 - Expanded regression coverage for intake, timetables, capacity, transfers, accounting, attendance and publication.

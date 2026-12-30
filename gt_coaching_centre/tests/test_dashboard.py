@@ -153,6 +153,28 @@ class TestDashboard(TransactionCase):
             with self.assertRaises(ValidationError):
                 model.snapshot({"batch": self.batch.id})
 
+    def test_queue_order_and_assignment(self):
+        queues = self.dashboard.with_user(self.users["counselor"]).env["gt.coaching.enquiry"]
+        first = queues.search([])
+        first.ensure_one()
+        values = {"phone": "5550123", "course_id": self.course.id, "source_id": first.source_id.id}
+        records = queues.create([
+            dict(values, name="No date"),
+            dict(values, name="Tie", followup_at=first.followup_at),
+            dict(values, name="Early", followup_at="2028-01-03 08:00:00"),
+        ])
+        self.assertEqual(queues.search([]).ids, [records[2].id, records[1].id, first.id, records[0].id])
+        self.assertEqual(queues.search([], limit=2).ids, [records[2].id, records[1].id])
+
+    def test_seat_counts_at_period_boundaries(self):
+        batches = self.batch | self.other_batch
+        for moment, expected in [(datetime(2028, 1, 3, 7, 59, 59), 0), (datetime(2028, 1, 3, 8), 1)]:
+            with patch.object(fields.Datetime, "now", return_value=moment):
+                batches.invalidate_recordset(["occupied", "available"])
+                self.assertEqual(batches.mapped("occupied"), [expected, expected])
+                self.assertEqual(batches.mapped("available"), [b.capacity - expected for b in batches])
+                self.assert_drills(self.dashboard, self.dashboard.snapshot({"batch": self.batch.id}))
+
     def test_measurement(self):
         self.dashboard.snapshot()
         times = []

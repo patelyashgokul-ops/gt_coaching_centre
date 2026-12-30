@@ -104,8 +104,20 @@ class Batch(models.Model):
     @api.depends("capacity", "membership_ids.start", "membership_ids.end")
     def _compute_seats(self):
         now = fields.Datetime.now()
+        # Count current periods in SQL without loading each batch's entire history.
+        counts = {}
+        if self.ids:
+            counts = dict(self.env["gt.coaching.membership"]._read_group(
+                [("batch_id", "in", self.ids), ("start", "<=", now),
+                 "|", ("end", "=", False), ("end", ">", now)],
+                ["batch_id"], ["__count"],
+            ))
         for batch in self:
-            batch.occupied = sum(m.start <= now and (not m.end or now < m.end) for m in batch.membership_ids)
+            if batch.id:
+                batch.occupied = counts.get(batch, 0)
+            else:
+                # Unsaved forms may contain periods that are still in memory.
+                batch.occupied = sum(m.start <= now and (not m.end or now < m.end) for m in batch.membership_ids)
             batch.available = batch.capacity - batch.occupied
 
     def _covers(self, start, end=None):
