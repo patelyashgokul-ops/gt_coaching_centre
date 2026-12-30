@@ -213,3 +213,21 @@ class TestIntegrity(TransactionCase):
                 self.student.with_user(teacher).read([field])
         self.assertEqual(self.admission.state, "active")
         self.assertFalse(self.admission.membership_ids.end)
+
+    def test_acceptance_currency_scope(self):
+        other = type("SecondCompany", (), {"env": self.env})
+        test_fees.TestFees.setup_fees.__func__(other)
+        other.company.currency_id = self.env.ref("base.USD")
+        manager = self.staff.user
+        manager.sudo().write({"company_ids": [Command.link(other.company.id)]})
+        with self.assertRaises(UserError):
+            self.plans.with_context(allowed_company_ids=[self.company.id, other.company.id]).create(
+                dict(self.values, structure_id=other.structure.id))
+        plan = self.plans.create(self.values)
+        plan.action_approve()
+        plan.with_user(self.accountant).action_schedule()
+        for company, code, expected in [(self.company, "INR", 30000), (other.company, "USD", 0)]:
+            data = self.staff["coaching.dashboard"].with_context(
+                allowed_company_ids=[company.id]).snapshot()
+            self.assertEqual({f["currency"] for f in data["finance"]}, {code})
+            self.assertEqual(data["finance"][1]["value"], expected)

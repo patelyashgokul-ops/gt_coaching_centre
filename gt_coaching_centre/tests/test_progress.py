@@ -210,3 +210,23 @@ class TestProgress(TransactionCase):
         self.assertEqual(data["total"]["absent"], 0)
         self.assertEqual(data["total"]["average"], "74.00%")
         self.assertEqual(data["timezone"], "America/Los_Angeles")
+
+    def test_acceptance_aggregate_history(self):
+        for model, domain in [
+            ("coaching.attendance", [("register_id.state", "=", "confirmed")]),
+            ("coaching.result", [("exam_id.state", "=", "published")]),
+        ]:
+            rows = self.staff[model].search(domain)
+            self.assertTrue(rows)
+            groups = self.staff[model]._read_group(domain, ["batch_id"], ["__count"])
+            self.assertEqual(sum(n for batch, n in groups), len(rows))
+            for batch, count in groups:
+                self.assertEqual(count, len(rows.filtered(lambda row: row.batch_id == batch)))
+        self.assertEqual(self.staff["coaching.transfer"].search_count([]), 1)
+        wizard = open_progress(self.aryan)
+        wizard.write({"date_from": "2028-01-03", "date_to": "2028-01-04"})
+        self.assertEqual(len(wizard._data()["trend"]), 4)
+        wizard.subject_id = self.extra
+        self.assertEqual(len(wizard._data()["trend"]), 1)
+        wizard.subject_id = False
+        self.assertEqual(len(wizard._data()["trend"]), 4)

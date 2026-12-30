@@ -263,3 +263,17 @@ class TestFees(TransactionCase):
         plan = self.schedule(first_due=self.today)
         self.assertEqual(plan.installment_ids[0].due_date, self.today)
         self.assertEqual((plan.overdue, plan.outstanding), (0, 30000))
+
+    def test_acceptance_plan_scope(self):
+        plan = self.schedule()
+        course = self.batch.course_id.copy({"code": "C2", "name": "Second"})
+        batch = self.batch.copy({"course_id": course.id, "code": "C2", "name": "Other"})
+        second = self.staff["coaching.admission"].create({
+            "student_id": self.student.id, "batch_id": batch.id, "course_id": course.id,
+            "agreed_fee": 30000,
+        })
+        second.action_confirm()
+        other = self.schedule(admission_id=second.id)
+        self.assertNotEqual(plan, other)
+        self.assertFalse(plan.installment_ids & other.installment_ids)
+        self.assertEqual((plan.outstanding, other.outstanding), (30000, 30000))

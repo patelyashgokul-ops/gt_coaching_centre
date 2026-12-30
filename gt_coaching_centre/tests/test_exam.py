@@ -307,3 +307,19 @@ class TestExam(TransactionCase):
         action = admission.action_progress()
         data = self.staff[action["res_model"]].browse(action["res_id"])._data()
         self.assertEqual(data["batch_rate"], "60.00%")
+
+    def test_acceptance_exam_scope(self):
+        subject = self.staff["gt.coaching.subject"].create({"name": "Foreign", "code": "OUT"})
+        self.batches[0].write({"faculty_ids": [Command.set(self.teachers[0].ids)]})
+        for vals in ({"subject_id": subject.id}, {"faculty_id": self.teachers[1].id}):
+            with self.assertRaises(ValidationError):
+                self.exams.create(dict(self.schedule, **vals))
+        exam, lines = self.conduct()
+        self.assertEqual((exam.maximum, exam.threshold, exam.type_id, exam.start, exam.batch_id),
+                         (100, 40, self.kind, self.start, self.batches[0]))
+        lines.write({"entry": "64"})
+        exam.action_review()
+        exam.action_publish()
+        action = self.admissions[0].action_progress()
+        data = self.staff[action["res_model"]].browse(action["res_id"])._data()
+        self.assertEqual(data["total"]["average"], "64.00%")
