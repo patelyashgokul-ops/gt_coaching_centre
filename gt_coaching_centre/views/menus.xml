@@ -24,7 +24,7 @@
         <field name="view_mode">form</field>
         <field name="view_id" ref="view_app_info"/>
     </record>
-    <menuitem id="menu_root" name="Coaching Centre" sequence="60"/>
+    <menuitem id="menu_root" name="Coaching Centre" web_icon="gt_coaching_centre,static/description/icon.png" sequence="60"/>
     <menuitem id="menu_overview" name="Application Information" parent="menu_root"
               action="action_app_info" groups="base.group_system" sequence="10"/>
 
