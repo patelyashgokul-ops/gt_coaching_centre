@@ -184,3 +184,27 @@ class TestFoundation(TransactionCase):
         target.write({"company_ids": [Command.link(self.other.id)]})
         with self.assertRaises(ValidationError):
             wizard.action_apply()
+
+    def test_acceptance_configuration(self):
+        session = self.as_role("session")
+        vals = dict(name="Winter", code="WIN", start_date="2027-11-01", end_date="2027-10-01")
+        with mute_logger("odoo.sql_db"), self.assertRaises(CheckViolation):
+            session.create(vals)
+            self.env.flush_all()
+        winter = session.create(dict(vals, end_date="2027-12-31"))
+        self.assertIn(winter, session.search([]))
+        self.assertEqual(self.course.subject_ids, self.subject)
+        with self.assertRaises(AccessError):
+            self.course.with_user(self.users["receptionist"]).duration_months = 3
+        admin = self.users["admin"]
+        admin.write({"company_ids": [Command.link(self.other.id)]})
+        foreign = self.env["gt.coaching.session"].create(dict(
+            vals, end_date="2027-12-31", company_id=self.other.id))
+        settings = self.as_role("settings", "admin")
+        for company, term in [(self.company, winter), (self.other, foreign)]:
+            settings.with_context(allowed_company_ids=company.ids).search([]).session_id = term
+        for company, term in [(self.company, winter), (self.other, foreign), (self.company, winter)]:
+            record = settings.with_context(allowed_company_ids=company.ids).search([])
+            self.assertEqual(record.session_id, term)
+        with self.assertRaises((UserError, AccessError)):
+            record.session_id = foreign

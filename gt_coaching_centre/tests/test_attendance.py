@@ -169,3 +169,56 @@ class TestAttendance(TransactionCase):
         draft = self.load(self.slot(25))
         draft.action_fill("absent")
         self.assertEqual(register.line_ids.mapped("rate"), ["92.00%", "88.89%"])
+
+    def test_acceptance_roster_and_corrections(self):
+        students = self.staff["coaching.student"].create([
+            {"name": f"Extra {n}", "phone": f"5550{n}"} for n in range(3)
+        ])
+        for n, student in enumerate(students):
+            self.now.return_value = self.start + timedelta(minutes=1 if n == 2 else 0)
+            admission = self.staff["coaching.admission"].create({
+                "student_id": student.id, "course_id": self.vals["course_id"],
+                "batch_id": self.vals["batch_id"], "agreed_fee": 30000,
+            })
+            admission.action_confirm()
+        slot = self.slot()
+        register = self.load(slot)
+        lines = register.line_ids
+        self.assertEqual(len(lines), 4)
+        self.assertNotIn(admission, lines.sudo().admission_id)
+        with self.assertRaises((AccessError, ValidationError)):
+            register.copy()
+        with self.assertRaises((AccessError, ValidationError)):
+            lines[0].copy({"admission_id": admission.id})
+        lines[0].mark = "late"
+        register.action_fill("present")
+        lines[2].mark = "absent"
+        lines[3].mark = "excused"
+        self.assertEqual(lines.mapped("mark"), ["late", "present", "absent", "excused"])
+        with self.assertRaises(AccessError):
+            register.with_user(self.other).action_confirm()
+        register.action_confirm()
+        for vals in ({"state": "cancelled"}, {"start": self.start + timedelta(minutes=2)},
+                     {"batch_id": self.batches[1].id}):
+            with self.assertRaises(ValidationError):
+                slot.write(vals)
+        for line, replacement in ((lines[2], "present"), (lines[3], "absent"), (lines[3], "late")):
+            before = line.mark
+            with self.assertRaises(ValidationError):
+                line.mark = replacement
+            manager = line.with_user(self.staff.user)
+            action = manager.action_correct()
+            correction = self.staff[action["res_model"]].with_context(**action["context"]).create({
+                "mark": replacement, "reason": " ",
+            })
+            with self.assertRaises(ValidationError):
+                correction.action_apply()
+            correction.reason = "Verified roster"
+            correction.action_apply()
+            event = self.staff["coaching.attendance.event"].search([
+                ("line_id", "=", line.id), ("after", "=", replacement)])
+            self.assertEqual((event.before, event.actor_id, event.reason, line.mark),
+                             (before, self.staff.user, correction.reason, replacement))
+            self.assertTrue(event.create_date)
+            with self.assertRaises(AccessError):
+                event.with_user(self.other).read(["reason"])

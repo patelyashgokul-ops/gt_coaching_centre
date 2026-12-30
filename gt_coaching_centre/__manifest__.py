@@ -1,6 +1,6 @@
 {
     "name": "Coaching Centre Management System",
-    "version": "20.0.1.0.19",
+    "version": "20.0.1.0.20",
     "category": "Education",
     "summary": "Coaching centre administration",
     "author": "Golok Technology",

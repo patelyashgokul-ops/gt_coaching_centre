@@ -217,3 +217,43 @@ class TestEnquiry(TransactionCase):
         self.assertEqual(enquiry.source_id.name, "School fair")
         with self.assertRaises(ValidationError):
             self.model.create(dict(self.values, source_id=new_source.id))
+
+    def test_acceptance_intake(self):
+        from psycopg2.errors import NotNullViolation, UniqueViolation
+        from odoo.tools import mute_logger
+
+        now = fields.Datetime.now()
+        lead = self.model.create(dict(self.values, followup_at=now + timedelta(days=1)))
+        self.assertEqual((lead.name, lead.phone, lead.course_id.id, lead.source_id, lead.stage,
+                          lead.company_id, lead.counselor_id),
+                         (self.values["name"], self.values["phone"], self.values["course_id"],
+                          self.source, "new", self.company, self.owners[0]))
+        self.assertTrue(lead.followup_at)
+        with mute_logger("odoo.sql_db"), self.assertRaises((ValidationError, UniqueViolation)):
+            self.staff["gt.coaching.source"].create({"name": "Duplicate", "code": "VISIT"})
+        with mute_logger("odoo.sql_db"), self.assertRaises((ValidationError, NotNullViolation)):
+            self.model.create(dict(self.values, course_id=False))
+        for stage in ("contacted", "interested"):
+            lead.stage = stage
+            for view in ("kanban", "list", "form"):
+                self.assertIn("stage", self.model.get_view(view_type=view)["arch"])
+                self.assertEqual(self.model.search_read([("id", "=", lead.id)], ["stage"])[0]["stage"], stage)
+        self.assertFalse(self.staff["coaching.admission"].search_count([]))
+
+    def test_acceptance_demo_slots(self):
+        with self.assertRaises(ValidationError):
+            self.demo.create(dict(self.slot, start=self.slot["end"], end=self.slot["start"]))
+        demo = self.demo.create(self.slot)
+        self.assertEqual(demo.enquiry_id, self.lead)
+        for key in ("start", "end", "faculty_id", "room_id"):
+            self.assertEqual(demo[key], demo.sudo().booking_id[key])
+        other = self.model.create(dict(self.values, name="Sibling"))
+        for change in ({"faculty_id": self.teachers[1].id}, {"room_id": self.rooms[1].id}):
+            with self.assertRaises(ValidationError):
+                self.demo.create(dict(self.slot, enquiry_id=other.id, **change))
+        with self.assertRaises(ValidationError):
+            demo.write({"state": "cancelled"})
+        demo.write({"start": "2028-01-03 11:00:00", "end": "2028-01-03 12:00:00",
+                    "change_reason": "New class time"})
+        self.staff["gt.coaching.booking"].create(self.booking)
+        self.assertIn("New class time", " ".join(self.lead.history_ids.mapped("summary")))

@@ -217,3 +217,49 @@ class TestFees(TransactionCase):
         self.assertEqual(plan.received, 4000)
         move.sudo().line_ids.filtered(lambda l: l.account_type == "asset_receivable").remove_move_reconcile()
         self.assertEqual((plan.received, plan.outstanding), (0, 30000))
+
+    def test_acceptance_billing(self):
+        from psycopg2.errors import UniqueViolation
+        from odoo.tools import mute_logger
+
+        with self.assertRaises(ValidationError):
+            self.plans.create(dict(self.values, discount=30001))
+        plan = self.schedule(first_due=self.today.replace(month=1, day=1))
+        self.assertEqual(plan.gross, 30000)
+        with self.assertRaises((ValidationError, UniqueViolation)), mute_logger("odoo.sql_db"):
+            self.plans.create(self.values)
+        original = plan.installment_ids.ids
+        plan.action_schedule()
+        self.assertEqual(plan.installment_ids.ids, original)
+        self.assertEqual(plan.installment_ids.mapped("due_date"),
+                         [self.today.replace(month=i, day=1) for i in (1, 2, 3)])
+        first = plan.installment_ids[0]
+        move = self.invoice(first)
+        self.assertEqual((move.partner_id, move.amount_total, move.currency_id, move.amount_tax),
+                         (self.payer, 10000, self.company.currency_id, 0))
+        self.assertEqual(move.invoice_line_ids.product_id, self.product)
+        self.assertEqual(move.invoice_line_ids.account_id, self.income)
+        with self.assertRaises((AccessError, ValidationError)):
+            plan.with_user(self.staff.user).write({"received": 999})
+        self.assertFalse(plan.received)
+
+    def test_acceptance_discount(self):
+        user = new_test_user(self.env, login=f"desk_{self.company.id}", groups="gt_coaching_centre.receptionist",
+                             context={"no_reset_password": True}, company_id=self.company.id,
+                             company_ids=[Command.set(self.company.ids)])
+        plan = self.plans.create(dict(self.values, discount=3000))
+        with self.assertRaises(ValidationError):
+            plan.action_approve()
+        plan.discount_reason = "Scholarship"
+        for actor in (user, self.accountant):
+            with self.assertRaises(AccessError):
+                plan.with_user(actor).action_approve()
+        plan.action_approve()
+        self.assertEqual((plan.net, plan.approved_by, plan.discount_reason),
+                         (27000, self.staff.user, "Scholarship"))
+        self.assertTrue(plan.approved_at)
+
+    def test_acceptance_due_today(self):
+        plan = self.schedule(first_due=self.today)
+        self.assertEqual(plan.installment_ids[0].due_date, self.today)
+        self.assertEqual((plan.overdue, plan.outstanding), (0, 30000))

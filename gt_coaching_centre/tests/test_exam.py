@@ -231,3 +231,79 @@ class TestExam(TransactionCase):
         with self.assertRaises(AccessError):
             (lines | other_test.result_ids.with_user(self.teacher)).write({"entry": "10"})
         self.assertFalse(any(lines.mapped("entry")))
+
+    def test_acceptance_score_limits(self):
+        for limit in (0, 100):
+            record = self.exams.create(dict(self.schedule, threshold=limit))
+            self.assertEqual(record.threshold, limit)
+        exam, lines = self.conduct(maximum=50, threshold=20)
+        for invalid in ("-1", "oops", "51"):
+            with self.assertRaises(ValidationError):
+                lines[0].entry = invalid
+        lines[0].entry = "35"
+        lines[1:].write({"entry": "50"})
+        self.assertEqual(lines.mapped("rate"), ["70.00%", "100.00%"])
+        exam.action_review()
+        exam.action_publish()
+        ids = exam.result_ids.ids
+        with self.assertRaises(ValidationError):
+            exam.action_publish()
+        self.assertEqual(exam.result_ids.ids, ids)
+        line = lines[0].with_user(self.staff.user)
+        action = line.action_correct()
+        change = self.staff[action["res_model"]].with_context(**action["context"]).create({
+            "entry": "36", "reason": " ",
+        })
+        with self.assertRaises(ValidationError):
+            change.action_apply()
+        change.reason = "Second reading"
+        change.action_apply()
+        self.assertEqual(line.rate, "72.00%")
+        event = self.staff["coaching.result.event"].search([("result_id", "=", line.id)])
+        self.assertEqual((event.previous, event.replacement, event.actor_id, event.reason),
+                         ("35", "36", self.staff.user, change.reason))
+        self.assertTrue(event.create_date)
+        with self.assertRaises(AccessError):
+            event.unlink()
+
+    def test_acceptance_publication_progress(self):
+        def progress():
+            action = self.admissions[0].action_progress()
+            return self.staff[action["res_model"]].browse(action["res_id"])._data()["total"]
+
+        for i, score in enumerate(("60", "80", "10", "A")):
+            exam, lines = self.conduct(start=self.start + timedelta(hours=i))
+            lines.write({"entry": score})
+            exam.action_review()
+            if i == 1:
+                self.assertEqual(progress()["average"], "60.00%")
+            exam.action_publish()
+            if i == 1:
+                self.assertEqual(progress()["average"], "70.00%")
+        exam, lines = self.conduct(start=self.start + timedelta(hours=5))
+        lines.write({"entry": "100"})
+        data = progress()
+        self.assertEqual((data["passed"], data["failed"], data["absent"], data["average"]),
+                         (2, 1, 1, "50.00%"))
+
+    def test_acceptance_comparable_groups(self):
+        student = self.staff["coaching.student"].create({"name": "Third", "phone": "777"})
+        admission = self.staff["coaching.admission"].create({
+            "student_id": student.id, "course_id": self.vals["course_id"],
+            "batch_id": self.vals["batch_id"], "agreed_fee": 30000,
+        })
+        self.now.return_value = self.start + timedelta(hours=1)
+        admission.action_confirm()
+        self.now.return_value += timedelta(hours=2)
+        record, initial = self.conduct()
+        self.assertEqual(len(initial), 2)
+        self.assertNotIn(admission, initial.sudo().admission_id)
+        exam, lines = self.conduct(start=self.start + timedelta(hours=2))
+        self.assertEqual(len(lines), 3)
+        for line, score in zip(lines, ("40", "60", "80")):
+            line.entry = score
+        exam.action_review()
+        exam.action_publish()
+        action = admission.action_progress()
+        data = self.staff[action["res_model"]].browse(action["res_id"])._data()
+        self.assertEqual(data["batch_rate"], "60.00%")

@@ -1,5 +1,9 @@
 # Change log
 
+## 20.0.1.0.20 · Release candidate
+
+- Expanded regression coverage for intake, timetables, capacity, transfers, accounting, attendance and publication.
+
 ## 20.0.1.0.19 · Release candidate
 
 - Added a book and sunrise icon to the Coaching Centre menu and an animated banner to the app description. Both assets are included in the manifest.

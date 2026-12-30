@@ -212,3 +212,27 @@ class TestAdmission(TransactionCase):
         self.assertEqual(self.lead.stage, "interested")
         self.assertEqual(draft.state, "draft")
         self.assertFalse(draft.membership_ids)
+
+    def test_acceptance_full_and_capacity(self):
+        students = self.staff["coaching.student"].create([
+            {"name": f"Seat {n}", "phone": str(1234500+n)} for n in range(40)
+        ])
+        admissions = self.model.create([dict(self.values, student_id=s.id) for s in students])
+        for admission in admissions[:32]:
+            admission.action_confirm()
+        with self.assertRaises(ValidationError):
+            self.batch.capacity = 31
+        self.batch.capacity = 32
+        self.assertEqual((self.batch.occupied, self.batch.available), (32, 0))
+        self.batch.capacity = 40
+        for admission in admissions[32:]:
+            admission.action_confirm()
+        draft = self.drafts.create(self.values).with_user(self.staff.user)
+        self.assertFalse(draft.handoff_id or draft.membership_ids)
+        with self.assertRaises(ValidationError):
+            draft.action_confirm()
+        self.assertEqual((draft.state, self.batch.occupied), ("draft", 40))
+        self.assertFalse(draft.membership_ids)
+        self.batches[1].action_archive()
+        with self.assertRaises(ValidationError):
+            self.model.create(dict(self.values, batch_id=self.batches[1].id))

@@ -177,3 +177,25 @@ class TestTimetable(TransactionCase):
             self.slots.create([self.vals, dict(self.vals, kind="demo", batch_id=False)])
         self.assertFalse(self.slots.search_count([("room_id", "=", self.rooms[0].id)]))
 
+    def test_acceptance_clock_and_window(self):
+        self.windows[0].write({"start": self.vals["start"], "end": "2028-01-03 10:00:00"})
+        slot = self.slots.create(self.vals)
+        with self.assertRaises(ValidationError):
+            slot.write({"start": "2028-01-03 09:30:00", "end": "2028-01-03 10:30:00"})
+        self.assertEqual(slot.start.hour, 8)
+        slot.state = "cancelled"
+        replacement = self.slots.create(self.vals)
+        self.assertNotEqual(replacement, slot)
+        self.assertEqual(slot.state, "cancelled")
+        self.windows[1].write({"start": "2028-01-03 02:00:00"})
+        early = self.slots.create(dict(self.vals, faculty_id=self.teachers[1].id,
+                                       start="2028-01-03 02:30:00", end="2028-01-03 03:30:00"))
+        for user, tz, time in [(self.staff.user, "UTC", "02:30"),
+                               (self.teachers[1].user_id, "Asia/Kolkata", "08:00")]:
+            record = early.with_user(user).with_context(tz=tz)
+            self.assertEqual(fields.Datetime.context_timestamp(record, record.start).strftime("%H:%M"), time)
+            self.assertEqual((record.end - record.start).total_seconds(), 3600)
+        for changes in (dict(start="2028-01-03 10:00:00"),
+                        dict(start="2027-12-31 08:00:00", end="2027-12-31 09:00:00")):
+            with self.assertRaises(ValidationError):
+                self.slots.create(dict(self.vals, **changes))

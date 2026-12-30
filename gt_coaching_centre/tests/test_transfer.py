@@ -312,3 +312,33 @@ class TestTransfer(TransactionCase):
             wizard.effective_at = False
             wizard.action_apply()
             self.assertEqual(self.origin.end, clock.return_value)
+
+    def test_acceptance_partial_and_third_batch(self):
+        plan = self.schedule()
+        first, second, third = plan.installment_ids
+        self.pay(self.invoice(first), 10000)
+        self.pay(self.invoice(second), 4000)
+
+        def snapshot():
+            self.env.invalidate_all()
+            moves = plan.installment_ids.move_id
+            return (plan.id, plan.partner_id.id, plan.installment_ids.ids,
+                    plan.installment_ids.mapped("due_date"), moves.ids,
+                    moves.line_ids.matched_credit_ids.ids, plan.received, plan.outstanding)
+
+        before = snapshot()
+        self.assertEqual(before[-2:], (14000, 16000))
+        self.assertTrue(before[5])
+        later = self.batch.copy({"code": "C", "name": "Third batch",
+                                 "faculty_ids": [Command.set(self.teachers.ids)]})
+        with patch.object(fields.Datetime, "now", return_value=self.start + timedelta(minutes=5)) as clock:
+            self.wizard().action_apply()
+            self.assertEqual(snapshot(), before)
+            clock.return_value += timedelta(minutes=10)
+            self.wizard(later).action_apply()
+            periods = self.admission.membership_ids.sorted("start")
+            self.assertEqual(periods.mapped("batch_id").ids, [self.batch.id, self.target.id, later.id])
+            self.assertEqual(periods.mapped("end"), [periods[1].start, periods[2].start, False])
+            self.assertEqual(len(self.admission.transfer_ids), 2)
+            self.assertEqual(snapshot(), before)
+            self.assertFalse(third.move_id)
