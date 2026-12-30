@@ -12,13 +12,20 @@ class TestStore(TransactionCase):
         page = html.fromstring(module.description_html)
         self.assertIn("Coaching Centre Management System", page.text_content())
         images = page.xpath("//img")
-        self.assertEqual(len(images), 18)
-        self.assertEqual(len(set(page.xpath("//img/@src"))), 18)
+        self.assertEqual(len(images), 20)
+        names = [image.get("src").rsplit("/", 1)[-1] for image in images]
+        self.assertEqual(names[:2], ["banner.gif", "icon.png"])
+        self.assertEqual([name[:3] for name in names[2:]], [f"{n:02}-" for n in range(1, 19)])
+        self.assertEqual(len(set(page.xpath("//img/@src"))), 20)
         for image in images:
             path = image.get("src")
             self.assertTrue(path.startswith("/gt_coaching_centre/static/description/"))
             self.assertTrue(image.get("alt"))
             with file_open(path.lstrip("/"), "rb") as stream:
+                if path.endswith("/banner.gif"):
+                    self.assertEqual(stream.read(6), b"GIF89a")
+                    continue
+                self.assertTrue(path.endswith(".png"))
                 self.assertEqual(stream.read(8), b"\x89PNG\r\n\x1a\n")
         links = page.xpath("//a")
         self.assertEqual(len(links), 3)
