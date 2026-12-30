@@ -225,9 +225,9 @@ class TestAdmission(TransactionCase):
         self.batch.capacity = 32
         self.assertEqual((self.batch.occupied, self.batch.available), (32, 0))
         self.batch.capacity = 40
+        draft = self.drafts.create(self.values).with_user(self.staff.user)
         for admission in admissions[32:]:
             admission.action_confirm()
-        draft = self.drafts.create(self.values).with_user(self.staff.user)
         self.assertFalse(draft.handoff_id or draft.membership_ids)
         with self.assertRaises(ValidationError):
             draft.action_confirm()
@@ -236,3 +236,36 @@ class TestAdmission(TransactionCase):
         self.batches[1].action_archive()
         with self.assertRaises(ValidationError):
             self.model.create(dict(self.values, batch_id=self.batches[1].id))
+
+    def test_acceptance_intake_analysis(self):
+        second = self.course.copy({"code": "LANG", "name": "IELTS",
+                                   "subject_ids": [Command.set(self.course.subject_ids.ids)]})
+        batch = self.batch.copy({"course_id": second.id, "code": "LANG",
+                                 "faculty_ids": [Command.set(self.teachers.ids)]})
+        leads = self.lead.env["gt.coaching.enquiry"]
+        for c in (self.course, second):
+            leads.create({"name": "Visitor", "phone": "5550022", "course_id": c.id,
+                          "source_id": self.lead.source_id.id})
+        for b in (self.batch, batch):
+            self.model.create(dict(self.values, course_id=b.course_id.id, batch_id=b.id)).action_confirm()
+        for model, expected in [(leads, [1, 2]), (self.model, [1, 1])]:
+            groups = model._read_group([], ["course_id"], ["__count"])
+            self.assertEqual(sorted(n for course, n in groups), expected)
+            for course, n in groups:
+                self.assertEqual(model.search_count([("course_id", "=", course.id)]), n)
+        self.assertEqual(len(self.model.search([]).membership_ids), 2)
+
+    def test_acceptance_absent_demo(self):
+        start = fields.Datetime.now() - timedelta(days=2)
+        end = start + timedelta(hours=1)
+        self.staff["gt.coaching.availability"].create({
+            "faculty_id": self.teachers[0].id, "start": start, "end": end})
+        demo = self.lead.env["gt.coaching.demo"].create({
+            "enquiry_id": self.lead.id, "start": start, "end": end, "faculty_id": self.teachers[0].id,
+            "subject_id": self.slot["subject_id"], "room_id": self.rooms[0].id,
+        })
+        demo.write({"state": "absent", "feedback": "Did not attend"})
+        with self.assertRaises(ValidationError):
+            demo.action_handoff()
+        self.assertEqual(demo.state, "absent")
+        self.assertFalse(self.staff["gt.coaching.handoff"].search([]))

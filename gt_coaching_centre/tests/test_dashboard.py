@@ -165,6 +165,21 @@ class TestDashboard(TransactionCase):
                      sum(times) / len(times), max(times), (self.env.cr.sql_log_count - queries) / len(times))
 
 
+    def test_acceptance_intake_filters(self):
+        dashboard = self.dashboard.with_user(self.users["counselor"])
+        leads = dashboard.env["gt.coaching.enquiry"]
+        original = leads.search([])
+        values = {"name": "New enquiry", "phone": "5553333", "source_id": original.source_id.id,
+                  "course_id": self.course.id}
+        lost = leads.create(values)
+        lost.write({"stage": "lost", "lost_reason": "Unavailable"})
+        leads.create(dict(values, followup_at="2028-01-04 09:00:00"))
+        dashboard.env["gt.coaching.demo"].search([]).write({"state": "cancelled", "change_reason": "Away"})
+        data = dashboard.snapshot()
+        self.assertEqual({k: v["value"] for k, v in metrics(data).items()}, {"leads": 2, "due": 1, "demos": 0})
+        self.assert_drills(dashboard, data)
+
+
 class TestDashboardFees(TransactionCase):
     schedule = test_fees.TestFees.schedule
     invoice = test_fees.TestFees.invoice

@@ -199,3 +199,17 @@ class TestTimetable(TransactionCase):
                         dict(start="2027-12-31 08:00:00", end="2027-12-31 09:00:00")):
             with self.assertRaises(ValidationError):
                 self.slots.create(dict(self.vals, **changes))
+
+    def test_acceptance_faculty_requirements(self):
+        inactive = new_test_user(self.env, login=f"retired_{self.staff.company.id}",
+                                 groups="gt_coaching_centre.faculty", company_id=self.staff.company.id,
+                                 company_ids=[Command.set(self.staff.company.ids)], context={"no_reset_password": True})
+        inactive.active = False
+        with self.assertRaises(ValidationError):
+            self.staff["gt.coaching.faculty"].create({
+                "name": "Inactive", "user_id": inactive.id, "code": "INACTIVE",
+                "subject_ids": [Command.set(self.teachers[0].subject_ids.ids)]})
+        extra = self.staff["gt.coaching.subject"].create({"name": "Literature", "code": "LIT"})
+        self.batches[0].course_id.write({"subject_ids": [Command.link(extra.id)]})
+        with self.assertRaises(ValidationError):
+            self.slots.create(dict(self.vals, subject_id=extra.id))

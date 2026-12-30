@@ -174,3 +174,42 @@ class TestIntegrity(TransactionCase):
             self.plans.with_context(allowed_company_ids=[self.company.id, self.env.company.id]).create(
                 dict(self.values, partner_id=foreign.id))
 
+    def test_acceptance_dual_company(self):
+        from .test_timetable import setup_academy
+
+        other, _, _, batches, _, _ = setup_academy(self.env)
+        manager = self.staff.user
+        manager.sudo().write({"company_ids": [Command.link(other.company.id)]})
+        foreign = other["coaching.student"].create({"name": "Foreign", "phone": "1234"})
+        both = self.staff["coaching.student"].with_context(
+            allowed_company_ids=[self.company.id, other.company.id])
+        for local, outside in ((self.student, foreign), (foreign, self.student)):
+            model = both.with_context(allowed_company_ids=local.company_id.ids)
+            self.assertIn(local, model.search([]))
+            self.assertNotIn(outside, model.search([]))
+            with self.assertRaises(AccessError):
+                model.browse(outside.id).read(["phone"])
+        for student, batch in [(foreign, self.batch), (self.student, batches[0])]:
+            with self.assertRaises(UserError):
+                both.env["coaching.admission"].create({
+                    "company_id": self.company.id, "student_id": student.id, "batch_id": batch.id,
+                    "course_id": self.batch.course_id.id, "agreed_fee": 30000})
+        self.assertEqual(self.admission.state, "active")
+
+    def test_acceptance_role_edges(self):
+        plan = self.plans.create(self.values)
+        plan.action_approve()
+        plan.with_user(self.accountant).action_schedule()
+        first = plan.installment_ids[0]
+        first.with_user(self.accountant).action_invoice()
+        for record in (self.admission, self.student, self.admission.membership_ids):
+            with self.assertRaises((AccessError, ValidationError)):
+                record.unlink()
+        with self.assertRaises(AccessError):
+            first.with_user(self.roles["faculty"]).export_data(["amount"])
+        teacher = self.roles["faculty"]
+        for field in ("guardian_phone", "emergency_phone", "education"):
+            with self.assertRaises(AccessError):
+                self.student.with_user(teacher).read([field])
+        self.assertEqual(self.admission.state, "active")
+        self.assertFalse(self.admission.membership_ids.end)
