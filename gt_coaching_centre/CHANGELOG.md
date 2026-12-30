@@ -1,5 +1,9 @@
 # Change log
 
+## 20.0.1.0.18 · Release candidate
+
+- Documented the optional server package for Markdown attachment previews in Odoo Mail. The add-on dependencies and business logic are unchanged.
+
 ## 20.0.1.0.17 · Release candidate
 
 - Deferred the fictional academy's accounting setup until Odoo finishes loading its registry. This keeps the generic chart and the academy's own invoice and payment together without loading additional accounting examples.

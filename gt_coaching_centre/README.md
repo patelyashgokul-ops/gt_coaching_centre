@@ -6,6 +6,8 @@ Use one student profile across courses. Each admission holds its own batch histo
 
 ## Install
 
+For Markdown attachment previews in Odoo Mail, install `markdown2` in the Python environment used by the Odoo service before restarting it. The tested command is `python -m pip install markdown2==2.5.6`. Check the environment with `python -m pip check`. This package is optional for coaching workflows and is installed separately from the add-on.
+
 1. Back up the database and filestore. Check a restore in a staging environment. Use a server where custom Python add-ons are supported.
 2. Place the single `gt_coaching_centre` folder in a directory on the server's addons path. Keep one copy. Its manifest requires `base`, `mail`, `web` and `account`. Use a working Odoo PDF renderer for printable reports.
 3. Restart Odoo. As a system administrator, enable developer mode, open Apps, update the apps list, find **Coaching Centre Management System** and install it. For a command-line installation, replace the example configuration and database names below. Stop any other server processes using that database first.
