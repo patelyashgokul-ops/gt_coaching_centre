@@ -32,6 +32,45 @@ class TestAdmission(TransactionCase):
         })
         cls.lead.stage = "interested"
 
+    def test_number_only_on_confirmation(self):
+        seq = self.env["ir.sequence"].search([
+            ("company_id", "=", self.staff.company.id), ("code", "=", "gt.coaching.admission"),
+        ])
+        seq.ensure_one()
+        before = seq.number_next_actual
+        draft, sibling = self.drafts.create([self.values, self.values]).with_user(self.staff.user)
+        self.assertNotEqual(draft.name, sibling.name)
+        self.assertTrue(draft.number_pending)
+        self.assertFalse(draft.confirmed_at)
+        seq.invalidate_recordset()
+        self.assertEqual(seq.number_next_actual, before)
+        with self.assertRaises(ValidationError):
+            draft.write({"number_pending": False})
+        draft.action_confirm()
+        self.assertEqual(draft.name, f"ADM/{before:05d}")
+        self.assertFalse(draft.number_pending)
+        self.assertEqual(draft.confirmed_at, draft.membership_ids.start)
+        identity = (draft.name, draft.confirmed_at)
+        draft.action_confirm()
+        self.assertEqual((draft.name, draft.confirmed_at), identity)
+        with self.assertRaises(ValidationError):
+            sibling.action_confirm()
+        self.assertTrue(sibling.number_pending)
+        seq.invalidate_recordset()
+        self.assertEqual(seq.number_next_actual, before + 1)
+
+    def test_missing_number_sequence_keeps_draft(self):
+        seq = self.env["ir.sequence"].search([
+            ("company_id", "=", self.staff.company.id), ("code", "=", "gt.coaching.admission"),
+        ])
+        seq.active = False
+        draft = self.model.create(self.values)
+        with self.assertRaises(ValidationError):
+            draft.action_confirm()
+        self.assertEqual(draft.state, "draft")
+        self.assertTrue(draft.number_pending)
+        self.assertFalse(draft.confirmed_at or draft.membership_ids)
+
     def test_last_eight_available(self):
         students = self.staff["coaching.student"].create([
             {"name": f"GPSC student {i}", "phone": str(1000+i)} for i in range(31)

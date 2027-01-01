@@ -35,7 +35,7 @@ Under **Academics**, create each faculty profile with an active Faculty user and
 2. Choose **Schedule demo** and enter subject, faculty, room and times. Check the calendar in **Demo Classes**. Once the demo ends, record the outcome and feedback. Rescheduling or cancelling requires a reason.
 3. Set the enquiry stage to Interested. Resolve outstanding demos. For an attended demo, choose **Send to reception** from that demo to retain its link. For a direct enquiry use **Review conversion** and **Send to reception**. Conversion finishes when the admission is confirmed.
 4. In **Students → All Students**, search for an existing profile, including archived records. Check duplicate warnings before adding the student, guardian, emergency details and documents. A shared family phone can match several students.
-5. In **Admissions → Admission Handoffs**, choose **Open admission**. Select the student and batch, enter the agreed fee and save. For a walk-in, start in **All Admissions**. The manager checks dates and available seats, then selects **Confirm admission**. A draft does not reserve a seat.
+5. In **Admissions → Admission Handoffs**, choose **Open admission**. Select the student and batch, enter the agreed fee and save. For a walk-in, start in **All Admissions**. The manager checks dates and available seats, then selects **Confirm admission**. A draft does not reserve a seat. New drafts display a temporary DRAFT/ reference. Confirmation assigns the admission number and time. Drafts numbered before the upgrade keep their original number.
 
 ## 4. Collect fees
 

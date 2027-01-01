@@ -1,4 +1,5 @@
 import math
+from uuid import uuid4
 
 from odoo import api, fields, models
 from odoo.exceptions import AccessError, ValidationError
@@ -84,6 +85,8 @@ class Admission(models.Model):
     _rec_names_search = ["name", "student_id.name"]
 
     name = fields.Char(string="Admission ID", required=True, readonly=True, copy=False)
+    # Existing drafts already have official numbers. Never infer that from a configurable prefix.
+    number_pending = fields.Boolean(readonly=True, copy=False, default=False)
     company_id = fields.Many2one("res.company", default=lambda self: self.env.company, required=True, index=True)
     student_id = fields.Many2one("coaching.student", required=True, check_company=True, ondelete="restrict", index=True)
     course_id = fields.Many2one("gt.coaching.course", required=True, check_company=True, ondelete="restrict")
@@ -163,10 +166,8 @@ class Admission(models.Model):
             if "agreed_fee" not in vals:
                 raise ValidationError(self.env._("Enter the agreed fee."))
             self._check_fee(vals)
-            number = self.env["ir.sequence"].with_company(vals["company_id"]).next_by_code("gt.coaching.admission")
-            if not number:
-                raise ValidationError(self.env._("Configure the admission sequence."))
-            prepared.append(dict(vals, name=number, state="draft", confirmed_at=False, closed_at=False, reason=False))
+            prepared.append(dict(vals, name=f"DRAFT/{uuid4().hex}", number_pending=True,
+                                 state="draft", confirmed_at=False, closed_at=False, reason=False))
         records = super().create(prepared)
         records._validate_draft()
         for record in records:
@@ -209,7 +210,13 @@ class Admission(models.Model):
             if effective > now or not self.batch_id._covers(effective):
                 raise ValidationError(self.env._("Check the admission start date."))
             now = effective
-        super().write({"state": "active", "confirmed_at": now})
+        values = {"state": "active", "confirmed_at": now}
+        if self.number_pending:
+            number = self.env["ir.sequence"].with_company(self.company_id).next_by_code("gt.coaching.admission")
+            if not number:
+                raise ValidationError(self.env._("Configure the admission sequence."))
+            values.update(name=number, number_pending=False)
+        super().write(values)
         self.env["gt.coaching.membership"].sudo().with_context({}).create({
             "admission_id": self.id, "student_id": self.student_id.id, "batch_id": self.batch_id.id, "start": now,
         })

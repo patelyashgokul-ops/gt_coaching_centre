@@ -1,5 +1,10 @@
 # Change log
 
+## 20.0.1.0.22 · Admission numbering
+
+- New drafts receive a temporary reference. Confirmation assigns the official number and timestamp.
+- Upgrading preserves all existing admission numbers, including numbers already issued to drafts.
+
 ## 20.0.1.0.21 · Release candidate
 
 - Added indexes for company and counsellor enquiry lists.
